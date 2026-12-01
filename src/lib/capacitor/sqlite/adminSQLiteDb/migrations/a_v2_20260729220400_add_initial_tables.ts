@@ -154,7 +154,7 @@ const a_v2_20260729220400_add_initial_tables = new SQLiteMigration({
         allow_response_images INTEGER NOT NULL CHECK (allow_response_images IN (0, 1)),
         min_value REAL,
         max_value REAL,
-        question_type TEXT NOT NULL CHECK (question_type IN ('WRITTEN', 'OPTIONS', 'BOOLEAN')),
+        question_type TEXT NOT NULL CHECK (question_type IN ('WRITTEN', 'OPTIONS', 'BOOLEAN', 'COUNTER')),
         character_type TEXT NOT NULL CHECK (character_type IN ('TEXT', 'NUMBER', 'BOOLEAN', 'PERCENTAGE', 'SCALE', 'DATE', 'TIME', 'DATETIME')),
         option_type TEXT CHECK (option_type IN ('RADIO', 'CHECKBOX')),
         geometry_types TEXT NOT NULL,
@@ -282,7 +282,7 @@ const a_v2_20260729220400_add_initial_tables = new SQLiteMigration({
         ON response_geometry (form_submission_id, id)`,
     },
     {
-      statement: `CREATE TABLE form_item_geometry (
+      statement: `CREATE TABLE IF NOT EXISTS form_item_geometry (
         id INTEGER PRIMARY KEY,
         form_item_id INTEGER NOT NULL REFERENCES form_item(id) ON DELETE CASCADE ON UPDATE CASCADE,
         form_submission_id INTEGER NOT NULL REFERENCES form_submission(id) ON DELETE CASCADE ON UPDATE CASCADE,
@@ -294,7 +294,7 @@ const a_v2_20260729220400_add_initial_tables = new SQLiteMigration({
       )`,
     },
     {
-      statement: `CREATE INDEX form_item_geometry_form_submission_id_id_idx
+      statement: `CREATE INDEX IF NOT EXISTS form_item_geometry_form_submission_id_id_idx
         ON form_item_geometry (form_submission_id, id)`,
     },
     {
