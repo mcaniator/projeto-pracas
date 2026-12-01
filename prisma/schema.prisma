@@ -60,6 +60,7 @@ enum QuestionTypes {
   OPTIONS
   BOOLEAN
   COUNTER
+  ATTACHMENT
 
   @@map("question_types")
 }
@@ -73,6 +74,7 @@ enum QuestionResponseCharacterTypes {
   DATE
   TIME
   DATETIME
+  ATTACHMENT
 
   @@map("question_response_character_types")
 }
@@ -150,10 +152,11 @@ model User {
 
   assessment Assessment[]
 
-  response       Response[]
-  responseOption ResponseOption[]
-  tally          Tally[]
-  behavioralMaps BehavioralMap[]
+  response            Response[]
+  responseOption      ResponseOption[]
+  attachmentResponses AttachmentResponse[]
+  tally               Tally[]
+  behavioralMaps      BehavioralMap[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -273,19 +276,18 @@ model Subcategory {
 model Question {
   id Int @id @default(autoincrement())
 
-  formUse             FormUse                        @map("form_use")
-  name                String                         @db.VarChar(255)
-  iconKey             String                         @map("icon_key") @db.VarChar(255)
-  notes               String?                        @db.Text
-  isPublic            Boolean                        @map("is_public")
-  allowResponseImages Boolean                        @map("allow_response_images")
-  minValue            Float?                         @map("min_value") //setting for question with characterType "SCALE"
-  maxValue            Float?                         @map("max_value") //setting for question with characterType "SCALE"
-  questionType        QuestionTypes                  @map("question_type")
-  characterType       QuestionResponseCharacterTypes @map("character_type")
-  response            Response[]
-  optionType          OptionTypes?                   @map("option_type")
-  geometryTypes       QuestionGeometryTypes[]        @map("geometry_types")
+  formUse       FormUse                        @map("form_use")
+  name          String                         @db.VarChar(255)
+  iconKey       String                         @map("icon_key") @db.VarChar(255)
+  notes         String?                        @db.Text
+  isPublic      Boolean                        @map("is_public")
+  minValue      Float?                         @map("min_value") //setting for question with characterType "SCALE"
+  maxValue      Float?                         @map("max_value") //setting for question with characterType "SCALE"
+  questionType  QuestionTypes                  @map("question_type")
+  characterType QuestionResponseCharacterTypes @map("character_type")
+  response      Response[]
+  optionType    OptionTypes?                   @map("option_type")
+  geometryTypes QuestionGeometryTypes[]        @map("geometry_types")
 
   categoryId         Int           @map("category_id")
   category           Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
@@ -297,6 +299,8 @@ model Question {
   ResponseOption ResponseOption[]
 
   responseGeometries ResponseGeometry[]
+
+  attachmentResponses AttachmentResponse[]
 
   formItems FormItem[]
 
@@ -398,19 +402,39 @@ model ResponseOption {
   @@map("response_option")
 }
 
+model AttachmentResponse {
+  id Int @id @default(autoincrement())
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id])
+
+  formSubmissionId Int            @map("form_submission_id")
+  formSubmission   FormSubmission @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
+
+  questionId Int      @map("question_id")
+  question   Question @relation(fields: [questionId], references: [id])
+
+  registered  Boolean
+  uploaded    Boolean
+  storageLink String? @map("storage_link")
+
+  @@map("attachment_response")
+}
+
 model FormSubmission {
   id Int @id @default(autoincrement())
 
   formId Int  @map("form_id")
   form   Form @relation(fields: [formId], references: [id])
 
-  location           Location?
-  assessment         Assessment?
-  tally              Tally?
-  behavioralMap      BehavioralMap?
-  responseGeometries ResponseGeometry[]
-  responses          Response[]
-  responseOptions    ResponseOption[]
+  location            Location?
+  assessment          Assessment?
+  tally               Tally?
+  behavioralMap       BehavioralMap?
+  responseGeometries  ResponseGeometry[]
+  responses           Response[]
+  responseOptions     ResponseOption[]
+  attachmentResponses AttachmentResponse[]
   // locations          Location[]
 
   @@unique([id, formId])

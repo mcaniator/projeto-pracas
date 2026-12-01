@@ -27,31 +27,6 @@ export const responseFormGeometrySchema = z.object({
 
 export type ResponseFormGeometry = z.infer<typeof responseFormGeometrySchema>;
 
-export const responseFormImageSyncStatusSchema = z.enum(["SYNCED", "UNSYNCED"]);
-
-export type ResponseFormImageSyncStatus = z.infer<
-  typeof responseFormImageSyncStatusSchema
->;
-
-export const responseFormImageSchema = z.object({
-  file: z
-    .custom<File>((value) =>
-      typeof File !== "undefined" ? value instanceof File : false,
-    )
-    .optional(),
-  url: z.string().optional(),
-  status: responseFormImageSyncStatusSchema,
-});
-
-export type ResponseFormImage = z.infer<typeof responseFormImageSchema>;
-
-export const responseFormImagesSchema = z.record(
-  z.string(),
-  z.array(responseFormImageSchema),
-);
-
-export type ResponseFormImages = z.infer<typeof responseFormImagesSchema>;
-
 export const simpleMentionSchema = z.object({
   id: z.string(),
   display: z.string(),
@@ -68,12 +43,28 @@ export type FormSubmissionOptionValueWithOverride = z.infer<
   typeof formSubmissionOptionValueWithOverrideSchema
 >;
 
+export const attachmentResponseValueSchema = z.object({
+  registered: z.boolean(),
+  uploaded: z.boolean(),
+  storageLink: z.string().nullable(),
+});
+
+export type AttachmentResponseValue = z.infer<
+  typeof attachmentResponseValueSchema
+>;
+
+export const isAttachmentResponseValue = (
+  value: unknown,
+): value is AttachmentResponseValue =>
+  attachmentResponseValueSchema.safeParse(value).success;
+
 export const responseQuestionValueSchema = z.union([
   z.string(),
   z.number(),
   formSubmissionOptionValueWithOverrideSchema,
   z.array(formSubmissionOptionValueWithOverrideSchema),
   z.boolean(),
+  attachmentResponseValueSchema,
   z.custom<Dayjs>(dayjs.isDayjs),
   z.null(),
 ]);
@@ -94,6 +85,7 @@ export const serializedResponseQuestionValueSchema = z.union([
   z.number(),
   formSubmissionOptionValueWithOverrideSchema,
   z.array(serializedOptionValueWithOverrideSchema),
+  attachmentResponseValueSchema,
   z.boolean(),
   z.null(),
 ]);

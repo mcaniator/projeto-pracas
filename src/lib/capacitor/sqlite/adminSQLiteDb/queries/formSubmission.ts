@@ -1,4 +1,5 @@
 import adminSQLiteDb from "@/lib/capacitor/sqlite/adminSQLiteDb/adminSQLiteDb";
+import { sqliteBooleanSchema } from "@/lib/capacitor/sqlite/helpers";
 import type {
   SQLiteBulkInsertOperation,
   SQLiteTransactionOperation,
@@ -10,9 +11,10 @@ import type {
   FormSubmissionCategoryItem,
   FormSubmissionQuestionItem,
 } from "@/lib/serverFunctions/queries/formSubmission";
-import type {
-  FormSubmissionOptionValueWithOverride,
-  SerializedFormValues,
+import {
+  type FormSubmissionOptionValueWithOverride,
+  type SerializedFormValues,
+  attachmentResponseValueSchema,
 } from "@/lib/types/formSubmission/responseFormTypes";
 import type { QuestionItem } from "@/lib/types/forms/formStructure";
 import { FormItemUtils } from "@/lib/utils/formTreeUtils";
@@ -45,6 +47,15 @@ const responseOptionsSchema = z.array(
     questionId: z.coerce.number(),
     optionId: z.coerce.number(),
     overrideValue: z.string().nullable(),
+  }),
+);
+
+const attachmentResponsesSchema = z.array(
+  z.object({
+    questionId: z.coerce.number(),
+    registered: sqliteBooleanSchema,
+    uploaded: sqliteBooleanSchema,
+    storageLink: z.string().nullable(),
   }),
 );
 
@@ -164,25 +175,30 @@ const getAdminSQLiteFormSubmissionData = async ({
   }
 
   const { formId } = formSubmission.data;
-  const [formStructure, responsesValues, responseOptionsValues, geometries] =
-    await Promise.all([
-      getAdminSQLiteFormStructure({
-        formId,
-        publicQuestionsOnly,
-        includeCalculations,
-      }),
-      adminSQLiteDb.query({
-        statement: `
+  const [
+    formStructure,
+    responsesValues,
+    responseOptionsValues,
+    attachmentValues,
+    geometries,
+  ] = await Promise.all([
+    getAdminSQLiteFormStructure({
+      formId,
+      publicQuestionsOnly,
+      includeCalculations,
+    }),
+    adminSQLiteDb.query({
+      statement: `
           SELECT r.question_id AS questionId, r.response
           FROM response r
           INNER JOIN question q ON q.id = r.question_id
           WHERE r.form_submission_id = ?
             ${publicQuestionsOnly ? "AND q.is_public = 1" : ""}
         `,
-        values: [formSubmissionId],
-      }),
-      adminSQLiteDb.query({
-        statement: `
+      values: [formSubmissionId],
+    }),
+    adminSQLiteDb.query({
+      statement: `
           SELECT
             ro.question_id AS questionId,
             ro.option_id AS optionId,
@@ -194,17 +210,38 @@ const getAdminSQLiteFormSubmissionData = async ({
             ${publicQuestionsOnly ? "AND q.is_public = 1" : ""}
           ORDER BY ro.created_at ASC, ro.id ASC
         `,
-        values: [formSubmissionId],
-      }),
-      getAdminSQLiteFormSubmissionResponseGeometries({
-        formSubmissionId,
-        publicQuestionsOnly,
-      }),
-    ]);
+      values: [formSubmissionId],
+    }),
+    adminSQLiteDb.query({
+      statement: `
+          SELECT
+            ar.question_id AS questionId,
+            ar.registered,
+            ar.uploaded,
+            ar.storage_link AS storageLink
+          FROM attachment_response ar
+          INNER JOIN question q ON q.id = ar.question_id
+          WHERE ar.form_submission_id = ?
+            ${publicQuestionsOnly ? "AND q.is_public = 1" : ""}
+        `,
+      values: [formSubmissionId],
+    }),
+    getAdminSQLiteFormSubmissionResponseGeometries({
+      formSubmissionId,
+      publicQuestionsOnly,
+    }),
+  ]);
 
   const responses = responsesSchema.parse(responsesValues.values);
   const responseOptions = responseOptionsSchema.parse(
     responseOptionsValues.values,
+  );
+  const attachments = attachmentResponsesSchema.parse(attachmentValues.values);
+  const attachmentByQuestionId = new Map(
+    attachments.map(({ questionId, ...attachment }) => [
+      questionId,
+      attachment,
+    ]),
   );
   const responseByQuestionId = new Map(
     responses.map((response) => [response.questionId, response.response]),
@@ -261,6 +298,9 @@ const getAdminSQLiteFormSubmissionData = async ({
     } else if (question.questionType === QuestionTypes.BOOLEAN) {
       responsesFormValues[question.questionId] =
         response === BooleanResponseValue.TRUE;
+    } else if (question.questionType === "ATTACHMENT") {
+      responsesFormValues[question.questionId] =
+        attachmentByQuestionId.get(question.questionId) ?? null;
     }
 
     return {
@@ -275,30 +315,28 @@ const getAdminSQLiteFormSubmissionData = async ({
   };
 
   const categories = formStructure.categories
-    .map(
-      (category): FormSubmissionCategoryItem => ({
-        ...category,
-        id: category.categoryId,
-        categoryChildren: category.categoryChildren.reduce<
-          FormSubmissionCategoryItem["categoryChildren"]
-        >((children, child) => {
-          if (FormItemUtils.isSubcategoryType(child)) {
-            const questions = child.questions.map(toQuestionItem);
-            if (questions.length > 0) {
-              children.push({
-                ...child,
-                id: child.subcategoryId,
-                questions,
-              });
-            }
-            return children;
+    .map((category): FormSubmissionCategoryItem => ({
+      ...category,
+      id: category.categoryId,
+      categoryChildren: category.categoryChildren.reduce<
+        FormSubmissionCategoryItem["categoryChildren"]
+      >((children, child) => {
+        if (FormItemUtils.isSubcategoryType(child)) {
+          const questions = child.questions.map(toQuestionItem);
+          if (questions.length > 0) {
+            children.push({
+              ...child,
+              id: child.subcategoryId,
+              questions,
+            });
           }
-
-          children.push(toQuestionItem(child));
           return children;
-        }, []),
-      }),
-    )
+        }
+
+        children.push(toQuestionItem(child));
+        return children;
+      }, []),
+    }))
     .filter((category) => category.categoryChildren.length > 0);
 
   return {
@@ -404,11 +442,29 @@ const getAdminSQLiteFormSubmissionUpdateOperations = async ({
     value: FormSubmissionOptionValueWithOverride[];
   }[] = [];
   const booleanResponses: { questionId: number; value: boolean }[] = [];
+  const attachmentQuestionIds: number[] = [];
+  const attachmentRows: SQLiteBulkInsertOperation["rows"][number][] = [];
 
   questions
     .filter((question) => Object.hasOwn(responses, question.id))
     .forEach((question) => {
       const response = responses[question.id];
+
+      if (question.questionType === QuestionTypes.ATTACHMENT) {
+        attachmentQuestionIds.push(question.id);
+        if (response === null) return;
+
+        const attachment = attachmentResponseValueSchema.parse(response);
+        attachmentRows.push([
+          userId,
+          formSubmissionId,
+          question.id,
+          Number(attachment.registered),
+          Number(attachment.uploaded),
+          attachment.storageLink?.trim() || null,
+        ]);
+        return;
+      }
 
       if (
         question.questionType === QuestionTypes.WRITTEN ||
@@ -581,6 +637,23 @@ const getAdminSQLiteFormSubmissionUpdateOperations = async ({
         "updated_at",
       ],
       rows: responseOptionRows,
+    }),
+    ...attachmentQuestionIds.map((questionId) => ({
+      statement:
+        "DELETE FROM attachment_response WHERE form_submission_id = ? AND question_id = ?",
+      values: [formSubmissionId, questionId],
+    })),
+    ...prepareFormSubmissionInsertOperations({
+      table: "attachment_response",
+      columns: [
+        "user_id",
+        "form_submission_id",
+        "question_id",
+        "registered",
+        "uploaded",
+        "storage_link",
+      ],
+      rows: attachmentRows,
     }),
     ...prepareFormSubmissionInsertOperations({
       table: "response_geometry",

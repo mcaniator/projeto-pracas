@@ -19,7 +19,7 @@ const DEFAULT_DYNAMIC_ICONS = [
   { iconId: undefined, key: "tabler:trash", iconName: "trash" },
   { iconId: undefined, key: "mdi:wifi", iconName: "wifi" },
   { iconId: undefined, key: "lucide:toilet", iconName: "toilet" },
-  { iconId: undefined, key: "mdi:cup-water", iconName: "cup-water" },
+  { iconId: undefined, key: "tabler:upload", iconName: "upload" },
   { iconId: undefined, key: "mdi:volume", iconName: "volume" },
   { iconId: undefined, key: "mdi:slide", iconName: "slide" },
   {

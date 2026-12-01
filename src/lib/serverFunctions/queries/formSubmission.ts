@@ -35,8 +35,7 @@ export type FormSubmissionCategoryItem = Omit<
 > & {
   id: number;
   categoryChildren: (
-    | FormSubmissionQuestionItem
-    | FormSubmissionSubcategoryItem
+    FormSubmissionQuestionItem | FormSubmissionSubcategoryItem
   )[];
 };
 
@@ -56,7 +55,7 @@ export const getFormSubmissionResponsesAndFilterEmptyCategoriesAndSubcategories 
     formSubmissionId: number;
     publicQuestionsOnly: boolean;
   }) => {
-    const [responses, responseOptions] = await Promise.all([
+    const [responses, responseOptions, attachments] = await Promise.all([
       prisma.response.findMany({
         where: {
           formSubmissionId,
@@ -77,8 +76,27 @@ export const getFormSubmissionResponsesAndFilterEmptyCategoriesAndSubcategories 
           option: { select: { id: true } },
         },
       }),
+      prisma.attachmentResponse.findMany({
+        where: {
+          formSubmissionId,
+          question: publicQuestionsOnly ? { isPublic: true } : undefined,
+        },
+        orderBy: { id: "asc" },
+        select: {
+          questionId: true,
+          registered: true,
+          uploaded: true,
+          storageLink: true,
+        },
+      }),
     ]);
 
+    const attachmentByQuestionId = new Map(
+      attachments.map(({ questionId, ...attachment }) => [
+        questionId,
+        attachment,
+      ]),
+    );
     const responseByQuestionId = new Map(
       responses.map((response) => [response.questionId, response.response]),
     );
@@ -134,6 +152,9 @@ export const getFormSubmissionResponsesAndFilterEmptyCategoriesAndSubcategories 
       } else if (question.questionType === "BOOLEAN") {
         responsesFormValues[question.questionId] =
           response === BooleanResponseValue.TRUE;
+      } else if (question.questionType === "ATTACHMENT") {
+        responsesFormValues[question.questionId] =
+          attachmentByQuestionId.get(question.questionId) ?? null;
       }
 
       return {
@@ -148,30 +169,28 @@ export const getFormSubmissionResponsesAndFilterEmptyCategoriesAndSubcategories 
     };
 
     const filteredCategories = categories
-      .map(
-        (category): FormSubmissionCategoryItem => ({
-          ...category,
-          id: category.categoryId,
-          categoryChildren: category.categoryChildren.reduce<
-            FormSubmissionCategoryItem["categoryChildren"]
-          >((children, child) => {
-            if (FormItemUtils.isSubcategoryType(child)) {
-              const questions = child.questions.map(toQuestionItem);
-              if (questions.length > 0) {
-                children.push({
-                  ...child,
-                  id: child.subcategoryId,
-                  questions,
-                });
-              }
-              return children;
+      .map((category): FormSubmissionCategoryItem => ({
+        ...category,
+        id: category.categoryId,
+        categoryChildren: category.categoryChildren.reduce<
+          FormSubmissionCategoryItem["categoryChildren"]
+        >((children, child) => {
+          if (FormItemUtils.isSubcategoryType(child)) {
+            const questions = child.questions.map(toQuestionItem);
+            if (questions.length > 0) {
+              children.push({
+                ...child,
+                id: child.subcategoryId,
+                questions,
+              });
             }
-
-            children.push(toQuestionItem(child));
             return children;
-          }, []),
-        }),
-      )
+          }
+
+          children.push(toQuestionItem(child));
+          return children;
+        }, []),
+      }))
       .filter((category) => category.categoryChildren.length > 0);
 
     return { filteredCategories, responsesFormValues };

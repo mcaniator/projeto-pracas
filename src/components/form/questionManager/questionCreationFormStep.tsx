@@ -38,6 +38,14 @@ const characterTypeOptions: {
   { value: "DATETIME", label: "Data e Hora" },
 ];
 
+const fixedCharacterTypes: Partial<
+  Record<string, QuestionResponseCharacterTypes>
+> = {
+  BOOLEAN: "BOOLEAN",
+  COUNTER: "NUMBER",
+  ATTACHMENT: "ATTACHMENT",
+};
+
 const scaleOptionModeOptions: { value: ScaleOptionMode; label: string }[] = [
   { value: "MANUAL", label: "Manual" },
   { value: "STEP", label: "Gerar por passo" },
@@ -82,7 +90,6 @@ const QuestionCreationFormStep = ({
   questionTemplate,
   selectedIconKey,
   isPublic,
-  allowResponseImages,
   minValue,
   maxValue,
   scaleOptionMode,
@@ -102,7 +109,6 @@ const QuestionCreationFormStep = ({
   onMinimumOptionsErrorChange,
   onSelectedIconKeyChange,
   onIsPublicChange,
-  onAllowResponseImagesChange,
   onMinValueChange,
   onMaxValueChange,
   onScaleOptionModeChange,
@@ -127,7 +133,6 @@ const QuestionCreationFormStep = ({
   questionTemplate: string | null;
   selectedIconKey: string | null;
   isPublic: boolean;
-  allowResponseImages: boolean;
   minValue: number | null;
   maxValue: number | null;
   scaleOptionMode: ScaleOptionMode;
@@ -147,7 +152,6 @@ const QuestionCreationFormStep = ({
   onMinimumOptionsErrorChange: (value: boolean) => void;
   onSelectedIconKeyChange: (value: string | null) => void;
   onIsPublicChange: (value: boolean) => void;
-  onAllowResponseImagesChange: (value: boolean) => void;
   onMinValueChange: (value: number | null) => void;
   onMaxValueChange: (value: number | null) => void;
   onScaleOptionModeChange: (value: ScaleOptionMode) => void;
@@ -155,6 +159,7 @@ const QuestionCreationFormStep = ({
   showError: (content: ReactNode) => void;
 }) => {
   const [datePickerValue, setDatePickerValue] = useState<Dayjs | null>(null);
+  const fixedCharacterType = fixedCharacterTypes[type];
   const enablePublicQuestionOption =
     formUse === "ASSESSMENT" || formUse === "LOCATION";
 
@@ -268,12 +273,9 @@ const QuestionCreationFormStep = ({
             label="Questão usada em formulários. Itens abaixo não podem ser modificados."
           />
         )}
-        {isQuestionUsed && type && characterType && (
-          <>
-            {/* Disabled radio controls are omitted from FormData. */}
-            <input type="hidden" name="questionType" value={type} />
-            <input type="hidden" name="characterType" value={characterType} />
-          </>
+        {isQuestionUsed && type && (
+          // Disabled radio controls are omitted from FormData.
+          <input type="hidden" name="questionType" value={type} />
         )}
         <CRadioGroup
           label="Tipo de questão"
@@ -284,6 +286,7 @@ const QuestionCreationFormStep = ({
             { value: "OPTIONS", label: "Seleção" },
             { value: "BOOLEAN", label: "Verdadeiro ou falso" },
             { value: "COUNTER", label: "Contador" },
+            { value: "ATTACHMENT", label: "Anexo" },
           ]}
           value={type}
           onChange={(val) => {
@@ -291,12 +294,9 @@ const QuestionCreationFormStep = ({
               return;
             }
             onTypeChange(val);
-            if (val === "BOOLEAN") {
-              onCharacterTypeChange("BOOLEAN");
-            } else if (val === "COUNTER") {
-              onCharacterTypeChange("NUMBER");
-            } else if (characterType === "BOOLEAN" || type === "COUNTER") {
-              onCharacterTypeChange(null);
+            const nextCharacterType = fixedCharacterTypes[val];
+            if (nextCharacterType || fixedCharacterType) {
+              onCharacterTypeChange(nextCharacterType ?? null);
             }
             onSelectionTypeChange(null);
             onQuestionTemplateChange("");
@@ -308,7 +308,7 @@ const QuestionCreationFormStep = ({
           getOptionLabel={(i) => i.label}
         />
 
-        {type.length > 0 && type !== "BOOLEAN" && type !== "COUNTER" && (
+        {type.length > 0 && !fixedCharacterType && (
           <CRadioGroup
             label="Tipo de valor"
             name="characterType"
@@ -339,12 +339,12 @@ const QuestionCreationFormStep = ({
           />
         )}
 
-        {type === "BOOLEAN" && (
-          <input type="hidden" name="characterType" value="BOOLEAN" />
-        )}
-
-        {type === "COUNTER" && (
-          <input type="hidden" name="characterType" value="NUMBER" />
+        {(fixedCharacterType || (isQuestionUsed && characterType)) && (
+          <input
+            type="hidden"
+            name="characterType"
+            value={fixedCharacterType ?? characterType ?? ""}
+          />
         )}
 
         {characterType === "SCALE" && (
@@ -724,40 +724,17 @@ const QuestionCreationFormStep = ({
           )}
         </div>
 
-        {(type === "WRITTEN" ||
-          type === "BOOLEAN" ||
-          type === "COUNTER" ||
-          (questionTemplate && questionTemplate.length > 0)) &&
-          characterType &&
-          characterType.length > 0 &&
-          (type === "OPTIONS" ?
-            addedOptions && addedOptions.length > 0
-          : true) && (
-            <>
-              <CSwitch
-                value={allowResponseImages}
-                checked={allowResponseImages ?? false}
-                readOnly={isQuestionUsed}
-                name="allowResponseImages"
-                id="allowResponseImages"
-                label="Permite anexar imagens na resposta"
-                onChange={(e) => {
-                  onAllowResponseImagesChange(e.target.checked);
-                }}
-              />
-              <CSwitch
-                label="Permite anexar à resposta geometrias no mapa"
-                name="hasAssociatedGeometry"
-                id="hasAssociatedGeometry"
-                readOnly={isQuestionUsed}
-                checked={hasAssociatedGeometry}
-                value={hasAssociatedGeometry}
-                onChange={(e) => {
-                  onHasAssociatedGeometryChange(e.target.checked);
-                }}
-              />
-            </>
-          )}
+        <CSwitch
+          label="Permite anexar à resposta geometrias no mapa"
+          name="hasAssociatedGeometry"
+          id="hasAssociatedGeometry"
+          readOnly={isQuestionUsed}
+          checked={hasAssociatedGeometry}
+          value={hasAssociatedGeometry}
+          onChange={(e) => {
+            onHasAssociatedGeometryChange(e.target.checked);
+          }}
+        />
 
         {hasAssociatedGeometry && (
           <CCheckboxGroup

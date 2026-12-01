@@ -147,11 +147,10 @@ const a_v2_20260729220400_add_initial_tables = new SQLiteMigration({
         icon_key TEXT NOT NULL,
         notes TEXT,
         is_public INTEGER NOT NULL CHECK (is_public IN (0, 1)),
-        allow_response_images INTEGER NOT NULL CHECK (allow_response_images IN (0, 1)),
         min_value REAL,
         max_value REAL,
-        question_type TEXT NOT NULL CHECK (question_type IN ('WRITTEN', 'OPTIONS', 'BOOLEAN')),
-        character_type TEXT NOT NULL CHECK (character_type IN ('TEXT', 'NUMBER', 'BOOLEAN', 'PERCENTAGE', 'SCALE', 'DATE', 'TIME', 'DATETIME')),
+        question_type TEXT NOT NULL CHECK (question_type IN ('WRITTEN', 'OPTIONS', 'BOOLEAN', 'COUNTER', 'ATTACHMENT')),
+        character_type TEXT NOT NULL CHECK (character_type IN ('TEXT', 'NUMBER', 'BOOLEAN', 'PERCENTAGE', 'SCALE', 'DATE', 'TIME', 'DATETIME', 'ATTACHMENT')),
         option_type TEXT CHECK (option_type IN ('RADIO', 'CHECKBOX')),
         geometry_types TEXT NOT NULL,
         category_id INTEGER NOT NULL REFERENCES category(id) ON DELETE CASCADE,
@@ -261,6 +260,18 @@ const a_v2_20260729220400_add_initial_tables = new SQLiteMigration({
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       )`,
+    },
+    {
+      statement: `CREATE TABLE attachment_response (
+        id INTEGER PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES "user"(id),
+        form_submission_id INTEGER NOT NULL REFERENCES form_submission(id) ON DELETE CASCADE ON UPDATE CASCADE,
+        question_id INTEGER NOT NULL REFERENCES question(id),
+        registered INTEGER NOT NULL CHECK (registered IN (0, 1)),
+        uploaded INTEGER NOT NULL CHECK (uploaded IN (0, 1)),
+        storage_link TEXT,
+        UNIQUE (form_submission_id, question_id)
+      );`,
     },
     {
       statement: `CREATE TABLE response_geometry (

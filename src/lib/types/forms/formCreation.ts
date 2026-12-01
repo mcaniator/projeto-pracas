@@ -23,7 +23,6 @@ type QuestionForQuestionPicker = {
   options: OptionForQuestionPicker[];
   minValue: number | null;
   maxValue: number | null;
-  allowResponseImages: boolean;
   geometryTypes: QuestionGeometryTypes[];
 };
 

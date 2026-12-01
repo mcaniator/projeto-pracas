@@ -175,7 +175,6 @@ const getFormStructure = async ({
                 isPublic: true,
                 minValue: true,
                 maxValue: true,
-                allowResponseImages: true,
                 optionType: true,
                 options: {
                   select: {
@@ -280,7 +279,6 @@ const getFormStructure = async ({
           isPublic: dbQuestion.isPublic,
           minValue: dbQuestion.minValue,
           maxValue: dbQuestion.maxValue,
-          allowResponseImages: dbQuestion.allowResponseImages,
           notes: dbQuestion.notes,
           questionType: dbQuestion.questionType,
           characterType: dbQuestion.characterType,

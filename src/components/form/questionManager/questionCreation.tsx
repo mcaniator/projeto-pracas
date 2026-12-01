@@ -93,8 +93,6 @@ const QuestionCreation = ({
   const [isPublic, setIsPublic] = useState(
     formUse === "ASSESSMENT" || formUse === "LOCATION",
   );
-  const [allowResponseImages, setAllowResponseImages] =
-    useState<boolean>(false);
   const [minValue, setMinValue] = useState<number | null>(null);
   const [maxValue, setMaxValue] = useState<number | null>(null);
   const [scaleOptionMode, setScaleOptionMode] =
@@ -220,7 +218,6 @@ const QuestionCreation = ({
     setCharacterType(null);
     setSelectionType(null);
     setCurrentOption("");
-    setAllowResponseImages(false);
     setHasAssociatedGeometry(false);
     setAddedOptions(undefined);
     setQuestionTemplate(null);
@@ -277,7 +274,6 @@ const QuestionCreation = ({
       })),
     );
     setQuestionTemplate(question.questionType === "OPTIONS" ? "FREE" : null);
-    setAllowResponseImages(question.allowResponseImages);
     setGeometryTypes(question.geometryTypes);
     setSelectedIconKey(question.iconKey);
     setPageState("FORM");
@@ -355,7 +351,6 @@ const QuestionCreation = ({
       optionType:
         type === "OPTIONS" ? (selectionType as OptionTypes | null) : null,
       options: addedOptions ?? [],
-      allowResponseImages: allowResponseImages,
       hasAssociatedGeometry: hasAssociatedGeometry === true,
       geometryTypes:
         hasAssociatedGeometry === true ?
@@ -498,7 +493,6 @@ const QuestionCreation = ({
             questionTemplate={questionTemplate}
             selectedIconKey={selectedIconKey}
             isPublic={isPublic}
-            allowResponseImages={allowResponseImages}
             minValue={minValue}
             maxValue={maxValue}
             scaleOptionMode={scaleOptionMode}
@@ -518,7 +512,6 @@ const QuestionCreation = ({
             onMinimumOptionsErrorChange={setMinimumOptionsError}
             onSelectedIconKeyChange={setSelectedIconKey}
             onIsPublicChange={setIsPublic}
-            onAllowResponseImagesChange={setAllowResponseImages}
             onMinValueChange={setMinValue}
             onMaxValueChange={setMaxValue}
             onScaleOptionModeChange={setScaleOptionMode}

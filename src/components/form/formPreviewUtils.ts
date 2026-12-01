@@ -22,6 +22,7 @@ const getInitialQuestionValue = (
   }
   if (question.questionType === "BOOLEAN") return false;
   if (question.questionType === "COUNTER") return 0;
+  if (question.questionType === "ATTACHMENT") return null;
   if (
     question.characterType === QuestionResponseCharacterTypes.NUMBER ||
     question.characterType === QuestionResponseCharacterTypes.PERCENTAGE ||

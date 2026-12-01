@@ -1,7 +1,10 @@
 "use client";
 
 import type { FormSubmissionQuestionItem } from "@/lib/serverFunctions/queries/formSubmission";
-import type { ResponseGeometry } from "@/lib/types/formSubmission/responseFormTypes";
+import type {
+  AttachmentResponseValue,
+  ResponseGeometry,
+} from "@/lib/types/formSubmission/responseFormTypes";
 import { type ReactNode, useState } from "react";
 
 import { BooleanValueRenderer } from "./booleanValueRenderer";
@@ -15,6 +18,7 @@ import { UnfilledValueRenderer } from "./unfilledValueRenderer";
 export type ResolvedQuestionValue =
   | { kind: "none" }
   | { kind: "boolean"; value: boolean }
+  | { kind: "attachment"; value: AttachmentResponseValue }
   | { kind: "text"; values: string[] }
   | { kind: "number"; values: number[] };
 
@@ -55,6 +59,23 @@ const QuestionResponseRenderer = ({
   if (resolvedValue.kind === "none") {
     return renderWithGeometryDialog(
       <UnfilledValueRenderer question={question} {...geometryRendererProps} />,
+    );
+  }
+
+  if (resolvedValue.kind === "attachment") {
+    const { registered, uploaded, storageLink } = resolvedValue.value;
+    return renderWithGeometryDialog(
+      <TextValueRenderer
+        question={question}
+        value={[
+          `Registrado: ${registered ? "Sim" : "Não"}`,
+          `Enviado: ${uploaded ? "Sim" : "Não"}`,
+          storageLink ? `Link da pasta: ${storageLink}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        {...geometryRendererProps}
+      />,
     );
   }
 

@@ -11,6 +11,9 @@ const adminSQLiteDbClearTransaction: SQLiteTransactionOperation[] = [
     statement: `DELETE FROM "last_sync";`,
   },
   {
+    statement: `DELETE FROM "attachment_response";`,
+  },
+  {
     statement: `DELETE FROM "response_option";`,
   },
   {
@@ -304,7 +307,6 @@ const adminSQLiteDbDataSync = async ({
         "icon_key",
         "notes",
         "is_public",
-        "allow_response_images",
         "min_value",
         "max_value",
         "question_type",
@@ -323,7 +325,6 @@ const adminSQLiteDbDataSync = async ({
         item.iconKey,
         item.notes,
         item.isPublic,
-        item.allowResponseImages,
         item.minValue,
         item.maxValue,
         item.questionType,

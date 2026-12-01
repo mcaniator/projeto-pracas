@@ -1,6 +1,7 @@
 import type { FormSubmissionQuestionItem } from "@/lib/serverFunctions/queries/formSubmission";
 import type { ResponseQuestionValue } from "@/lib/types/formSubmission/responseFormTypes";
 
+import AttachmentResponseQuestionField from "./attachmentResponseQuestionField";
 import BooleanResponseQuestionField from "./booleanResponseQuestionField";
 import CounterResponseQuestionField from "./counterResponseQuestionField";
 import OptionsResponseQuestionField from "./optionsResponseQuestionField";
@@ -53,6 +54,16 @@ const ResponseQuestionFieldRenderer = ({
     return (
       <CounterResponseQuestionField
         question={question}
+        value={value}
+        readOnly={readOnly}
+        onChange={onChange}
+      />
+    );
+  }
+
+  if (question.questionType === "ATTACHMENT") {
+    return (
+      <AttachmentResponseQuestionField
         value={value}
         readOnly={readOnly}
         onChange={onChange}
