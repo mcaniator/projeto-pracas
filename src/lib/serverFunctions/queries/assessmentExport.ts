@@ -53,7 +53,7 @@ export const fetchAssessmentsExport = async (
     {
       name: "Identificação da avaliação",
       startColumn: 16,
-      endColumn: 20,
+      endColumn: 19,
     },
   ];
   const metaSubcategories = [

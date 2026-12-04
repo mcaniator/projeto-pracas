@@ -12,11 +12,14 @@ import type {
 import { isFormSubmissionSubcategoryItem } from "@/lib/utils/formSubmissionUtils";
 import {
   type FormSubmissionViewerData,
+  resolveFormSubmissionItemGeometries,
   resolveFormSubmissionQuestionGeometries,
   resolveFormSubmissionQuestionValue,
 } from "@/lib/utils/formSubmissionViewer/formSubmissionViewerUtils";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { useMemo } from "react";
+
+import GeometryIndicator from "./geometryIndicator";
 
 type FormSubmissionViewerProps = {
   formSubmission: FormSubmissionViewerData;
@@ -147,7 +150,18 @@ const Subcategory = ({
   locationPolygonGeoJson: string | null;
 }) => (
   <div className="flex flex-col gap-2 rounded border border-gray-200 bg-gray-50 p-3">
-    <h5 className="text-sm font-medium text-gray-700">{subcategory.name}</h5>
+    <div className="flex items-center gap-1.5">
+      <h5 className="text-sm font-medium text-gray-700">{subcategory.name}</h5>
+      <GeometryIndicator
+        title={subcategory.name}
+        geometries={resolveFormSubmissionItemGeometries(
+          formSubmission,
+          subcategory.formItemId,
+          "SUBCATEGORY",
+        )}
+        locationPolygonGeoJson={locationPolygonGeoJson}
+      />
+    </div>
     <QuestionList
       formSubmission={formSubmission}
       questions={subcategory.questions}
@@ -194,9 +208,20 @@ const Category = ({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center gap-1.5">
-        <h4 className={`${!usedInSidebar ? "text-sm uppercase text-gray-700" : ""} font-semibold`}>
+        <h4
+          className={`${!usedInSidebar ? "text-sm uppercase text-gray-700" : ""} font-semibold`}
+        >
           {category.name}
         </h4>
+        <GeometryIndicator
+          title={category.name}
+          geometries={resolveFormSubmissionItemGeometries(
+            formSubmission,
+            category.formItemId,
+            "CATEGORY",
+          )}
+          locationPolygonGeoJson={locationPolygonGeoJson}
+        />
         <CDialogTrigger
           title="Legenda"
           triggerProps={{ square: true, variant: "outlined" }}
