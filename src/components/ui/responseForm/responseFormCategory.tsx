@@ -1,8 +1,10 @@
 import CAccordion from "@/components/ui/accordion/CAccordion";
 import CAccordionDetails from "@/components/ui/accordion/CAccordionDetails";
 import CAccordionSummary from "@/components/ui/accordion/CAccordionSummary";
+import CIconChip from "@/components/ui/cIconChip";
 import CNotesChip from "@/components/ui/question/cNotesChip";
 import type { FormSubmissionCategoryItem } from "@/lib/serverFunctions/queries/formSubmission";
+import { IconMap } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 
 const ResponseFormCategory = ({
@@ -12,7 +14,10 @@ const ResponseFormCategory = ({
   actions,
   children,
 }: {
-  category: Pick<FormSubmissionCategoryItem, "name" | "notes">;
+  category: Pick<
+    FormSubmissionCategoryItem,
+    "name" | "notes" | "allowGeometryAssociation"
+  >;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
   actions?: ReactNode;
@@ -32,6 +37,13 @@ const ResponseFormCategory = ({
         <div className="flex flex-row items-center gap-1">
           <CNotesChip notes={category.notes} />
           {category.name}
+          {category.allowGeometryAssociation && (
+            <CIconChip
+              icon={<IconMap size={18} />}
+              tooltip="Permite associar geometria no preenchimento"
+              size={28}
+            />
+          )}
         </div>
       </CAccordionSummary>
       <CAccordionDetails>

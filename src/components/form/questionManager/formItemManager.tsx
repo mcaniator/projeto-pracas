@@ -431,6 +431,12 @@ const FormItemManager = ({
               }
               categoryName={selectedCategory?.name}
               subcategoryName={selectedSubcategory?.name}
+              categoryAllowsGeometryAssociation={
+                selectedCategory?.allowGeometryAssociation
+              }
+              subcategoryAllowsGeometryAssociation={
+                selectedSubcategory?.allowGeometryAssociation
+              }
             />
           </>
         )}

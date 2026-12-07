@@ -83,6 +83,13 @@ const QuestionFormV2 = ({
 
   const [questionToEdit, setQuestionToEdit] =
     useState<QuestionPickerQuestionToEdit | null>(null);
+    
+  const questionToEditCategory = categories.find(
+    (category) => category.id === questionToEdit?.categoryId,
+  );
+  const questionToEditSubcategory = questionToEditCategory?.subcategory.find(
+    (subcategory) => subcategory.id === questionToEdit?.subcategoryId,
+  );
 
   const [fetchQuestionsByCategoryAndSubcategory, loadingQuestions] =
     useFetchQuestionsByCategoryAndSubcategory({
@@ -288,6 +295,12 @@ const QuestionFormV2 = ({
         subcategoryId={questionToEdit?.subcategoryId ?? undefined}
         categoryName={questionToEdit?.categoryName}
         subcategoryName={questionToEdit?.subcategoryName ?? undefined}
+        categoryAllowsGeometryAssociation={
+          questionToEditCategory?.allowGeometryAssociation
+        }
+        subcategoryAllowsGeometryAssociation={
+          questionToEditSubcategory?.allowGeometryAssociation
+        }
         onClose={() => {
           setQuestionToEdit(null);
         }}

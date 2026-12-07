@@ -59,10 +59,14 @@ const QuestionCreationPreviewStep = ({
   draft,
   categoryName,
   subcategoryName,
+  categoryAllowsGeometryAssociation,
+  subcategoryAllowsGeometryAssociation,
 }: {
   draft: QuestionCreationDraft;
   categoryName: string | undefined;
   subcategoryName: string | undefined;
+  categoryAllowsGeometryAssociation?: boolean;
+  subcategoryAllowsGeometryAssociation?: boolean;
 }) => {
   const previewQuestion = useMemo(
     () => buildPreviewQuestion({ draft, categoryName, subcategoryName }),
@@ -127,13 +131,21 @@ const QuestionCreationPreviewStep = ({
       <div className="flex flex-col gap-2">
         <h5 className="text-xl font-bold">Prévia de Preenchimento</h5>
         <ResponseFormCategory
-          category={{ name: categoryName ?? "Categoria", notes: null }}
+          category={{
+            name: categoryName ?? "Categoria",
+            notes: null,
+            allowGeometryAssociation: categoryAllowsGeometryAssociation,
+          }}
           expanded={categoryExpanded}
           onExpandedChange={(nextExpanded) => setCategoryExpanded(nextExpanded)}
         >
           {subcategoryName ?
             <ResponseFormSubcategory
-              subcategory={{ name: subcategoryName, notes: null }}
+              subcategory={{
+                name: subcategoryName,
+                notes: null,
+                allowGeometryAssociation: subcategoryAllowsGeometryAssociation,
+              }}
               expanded={subcategoryExpanded}
               onExpandedChange={(nextExpanded) =>
                 setSubcategoryExpanded(nextExpanded)
