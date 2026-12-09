@@ -148,7 +148,15 @@ const categoryInfoToCreateSchema = z.object({
     (value) => (value === null || value === "" ? undefined : value),
     z.coerce.number().int().positive().optional(),
   ),
-});
+}).refine(
+  ({ allowGeometryAssociation, geometryTypes }) =>
+    !allowGeometryAssociation || geometryTypes.length > 0,
+  {
+    path: ["geometryTypes"],
+    message:
+      "Selecione ao menos um tipo de geometria quando a associação estiver habilitada.",
+  },
+);
 
 const subcategoryInfoToCreateSchema = z.object({
   formUse: z.nativeEnum(FormUse),
@@ -168,7 +176,15 @@ const subcategoryInfoToCreateSchema = z.object({
     (value) => (value === null || value === "" ? undefined : value),
     z.coerce.number().int().positive().optional(),
   ),
-});
+}).refine(
+  ({ allowGeometryAssociation, geometryTypes }) =>
+    !allowGeometryAssociation || geometryTypes.length > 0,
+  {
+    path: ["geometryTypes"],
+    message:
+      "Selecione ao menos um tipo de geometria quando a associação estiver habilitada.",
+  },
+);
 
 const questionSchema = z.object({
   formUse: z.nativeEnum(FormUse),
