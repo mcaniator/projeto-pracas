@@ -4,7 +4,11 @@ import type {
   FormSubmissionCategoryItem,
   FormSubmissionQuestionItem,
 } from "@/lib/serverFunctions/queries/formSubmission";
-import type { ResponseFormGeometry } from "@/lib/types/formSubmission/responseFormTypes";
+import type {
+  FormItemGeometry,
+  ResponseFormGeometry,
+} from "@/lib/types/formSubmission/responseFormTypes";
+import { isFormSubmissionSubcategoryItem } from "@/lib/utils/formSubmissionUtils";
 import {
   createResponseGeometryFeature,
   getResponseGeometryStyle,
@@ -59,6 +63,62 @@ export const getBehavioralMapFormGeometryFeatures = (
       ];
     });
   });
+};
+
+export const getBehavioralMapFormItemGeometryFeatures = (
+  formItemGeometries: FormItemGeometry[],
+  formCategories: FormSubmissionCategoryItem[],
+) => {
+  const itemNamesByFormItemId = new Map<number, string>();
+  for (const category of formCategories) {
+    if (category.formItemId !== undefined) {
+      itemNamesByFormItemId.set(category.formItemId, category.name);
+    }
+
+    for (const item of category.categoryChildren) {
+      if (
+        isFormSubmissionSubcategoryItem(item) &&
+        item.formItemId !== undefined
+      ) {
+        itemNamesByFormItemId.set(
+          item.formItemId,
+          `${category.name} / ${item.name}`,
+        );
+      }
+    }
+  }
+
+  return formItemGeometries.flatMap(
+    ({ formItemId, itemType, geometries }) => {
+      const itemName =
+        itemNamesByFormItemId.get(formItemId) ??
+        `item ${formItemId}`;
+      const targetName =
+        itemType === "CATEGORY" ?
+          `Categoria: ${itemName}`
+        : `Subcategoria: ${itemName}`;
+
+      return geometries.flatMap((geometry, index) => {
+        const description = geometry.description?.trim();
+        const feature = createResponseGeometryFeature({
+          ...geometry,
+          description:
+            description ? `${targetName} — ${description}` : targetName,
+        });
+        if (!feature) return [];
+
+        const shape = feature.getGeometry();
+        if (!(shape instanceof Point || shape instanceof Polygon)) return [];
+
+        return [
+          {
+            key: geometry.localId ?? `${formItemId}-${index}`,
+            feature,
+          },
+        ];
+      });
+    },
+  );
 };
 
 const BehavioralMapFormGeometryIcon = ({
@@ -165,6 +225,62 @@ const BehavioralMapFormGeometryLayer = ({
       position={position}
     />
   ));
+};
+
+export const BehavioralMapFormItemGeometryLayer = ({
+  geometryFeatures,
+  visible,
+  labelsVisible,
+}: {
+  geometryFeatures: ReturnType<
+    typeof getBehavioralMapFormItemGeometryFeatures
+  >;
+  visible: boolean;
+  labelsVisible: boolean;
+}) => {
+  const map = useContext(MapContext);
+  const source = useMemo(() => new VectorSource(), []);
+  const layer = useMemo(
+    () =>
+      new VectorLayer({
+        source,
+        zIndex: 8,
+        properties: { isFormItemGeometryLayer: true },
+      }),
+    [source],
+  );
+
+  useEffect(() => {
+    layer.setStyle((feature) => {
+      const style = getResponseGeometryStyle(feature, {
+        showLabel: labelsVisible,
+        strokeColor: "#00897B",
+      });
+      const label = style.getText();
+      label?.setTextBaseline("bottom");
+      label?.setOffsetY(-10);
+      return style;
+    });
+  }, [labelsVisible, layer]);
+
+  useEffect(() => {
+    source.clear();
+    source.addFeatures(geometryFeatures.map(({ feature }) => feature));
+  }, [geometryFeatures, source]);
+
+  useEffect(() => {
+    layer.setVisible(visible);
+  }, [layer, visible]);
+
+  useEffect(() => {
+    if (!map) return;
+    map.addLayer(layer);
+    return () => {
+      map.removeLayer(layer);
+    };
+  }, [layer, map]);
+
+  return null;
 };
 
 export default BehavioralMapFormGeometryLayer;

@@ -7,6 +7,7 @@ import dayjs from "@/lib/dayjs";
 import type { SaveBehavioralMapResponse } from "@/lib/serverFunctions/mutations/behavioralMapSubmission";
 import type { FetchBehavioralMapDetailsResponse } from "@/lib/serverFunctions/queries/behavioralMap";
 import type {
+  FormItemGeometry,
   ResponseFormGeometry,
   SerializedFormValues,
 } from "@/lib/types/formSubmission/responseFormTypes";
@@ -183,6 +184,9 @@ const BehavioralMapClient = ({
   const [geometries, setGeometries] = useState<ResponseFormGeometry[]>(
     () => formSubmission?.geometries ?? [],
   );
+  const [formItemGeometries, setFormItemGeometries] = useState<
+    FormItemGeometry[]
+  >(() => formSubmission?.formItemGeometries ?? []);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const responseFormRef = useRef<ResponseFormV2Handle>(null);
 
@@ -193,6 +197,7 @@ const BehavioralMapClient = ({
       endDate: endDate?.toDate() ?? null,
       responseFormValues: serializedFormValues,
       geometries,
+      formItemGeometries,
       observations,
       groups: behavioralMapGroups,
       observationLinks,
@@ -201,6 +206,7 @@ const BehavioralMapClient = ({
     [
       behavioralMapGroups,
       endDate,
+      formItemGeometries,
       geometries,
       isFinalized,
       observationLinks,
@@ -214,12 +220,14 @@ const BehavioralMapClient = ({
     responseFormRef.current?.reset({
       responsesFormValues: values.responseFormValues,
       geometries: values.geometries,
+      formItemGeometries: values.formItemGeometries ?? [],
     });
     setIsFinalized(values.isFinalized);
     setStartDate(dayjs(values.startDate));
     setEndDate(values.endDate ? dayjs(values.endDate) : null);
     setSerializedFormValues(values.responseFormValues);
     setGeometries(values.geometries);
+    setFormItemGeometries(values.formItemGeometries ?? []);
     setObservations(values.observations);
     setBehavioralMapGroups(values.groups);
     setObservationLinks(values.observationLinks);
@@ -365,7 +373,7 @@ const BehavioralMapClient = ({
       setSelectedObservationLocalId(localId);
       setFooterState(BehavioralMapFooterState.OBSERVATION_SELECTED);
     },
-    [footerState, selectedLinkSourceLocalId, selectedObservationLocalId],
+    [footerState, selectedLinkSourceLocalId, observations],
   );
 
   const handleCloseSelectedObservation = useCallback(() => {
@@ -615,11 +623,13 @@ const BehavioralMapClient = ({
     (
       updatedSerializedFormValues: SerializedFormValues,
       updatedGeometries: ResponseFormGeometry[],
+      updatedFormItemGeometries: FormItemGeometry[],
     ) => {
       scheduleDraftSave({
         ...draftValues,
         responseFormValues: updatedSerializedFormValues,
         geometries: updatedGeometries,
+        formItemGeometries: updatedFormItemGeometries,
         responseGeometryLinks: updatedGeometries === draftValues.geometries ?
             draftValues.responseGeometryLinks
           : keepLinksToExistingGeometries(
@@ -635,9 +645,11 @@ const BehavioralMapClient = ({
     (
       updatedSerializedFormValues: SerializedFormValues,
       updatedGeometries: ResponseFormGeometry[],
+      updatedFormItemGeometries: FormItemGeometry[],
     ) => {
       setSerializedFormValues(updatedSerializedFormValues);
       setGeometries(updatedGeometries);
+      setFormItemGeometries(updatedFormItemGeometries);
       setResponseGeometryLinks((current) =>
         keepLinksToExistingGeometries(current, updatedGeometries),
       );
@@ -667,6 +679,9 @@ const BehavioralMapClient = ({
       <BehavioralMapMap
         details={behavioralMapDetails}
         formGeometries={formSubmission ? geometries : undefined}
+        formItemGeometries={
+          formSubmission ? formItemGeometries : undefined
+        }
         groups={groups}
         observations={observations}
         observationLinks={observationLinks}
@@ -777,6 +792,7 @@ const BehavioralMapClient = ({
           locationPolygonGeoJson={behavioralMapDetails.location.st_asgeojson}
           serializedFormValues={serializedFormValues}
           geometries={geometries}
+          formItemGeometries={formItemGeometries}
           onDraftChange={handleFormDraftChange}
           onClose={handleFormDialogClose}
         />
@@ -787,7 +803,11 @@ const BehavioralMapClient = ({
         behavioralMapId={behavioralMapDetails.id}
         formSubmission={
           formSubmission ?
-            { responses: serializedFormValues, geometries }
+            {
+              responses: serializedFormValues,
+              geometries,
+              formItemGeometries,
+            }
           : undefined
         }
         observations={observations}
