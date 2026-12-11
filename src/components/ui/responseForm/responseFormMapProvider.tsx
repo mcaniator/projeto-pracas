@@ -125,6 +125,7 @@ const MapProvider = forwardRef(
     );
     const [descriptionFeature, setDescriptionFeature] =
       useState<Feature | null>(null);
+    const pendingDrawFeatureRef = useRef<Feature | null>(null);
     const descriptionInputRef = useRef<HTMLTextAreaElement>(null);
     const vectorSource = useRef<VectorSource>(new VectorSource());
     const mapRef = useRef<HTMLDivElement>(null);
@@ -175,6 +176,7 @@ const MapProvider = forwardRef(
       });
       draw.on("drawend", ({ feature }) => {
         feature.setId(crypto.randomUUID());
+        pendingDrawFeatureRef.current = feature;
         setDescriptionFeature(feature);
       });
       return draw;
@@ -324,14 +326,26 @@ const MapProvider = forwardRef(
       setMapMode(newMode);
     };
 
-    const closeDescriptionDialog = () => setDescriptionFeature(null);
+    const cancelDescriptionDialog = () => {
+      if (
+        descriptionFeature &&
+        pendingDrawFeatureRef.current === descriptionFeature
+      ) {
+        vectorSource.current.removeFeature(descriptionFeature);
+        pendingDrawFeatureRef.current = null;
+      }
+      setDescriptionFeature(null);
+    };
 
     const saveDescription = () => {
       const value = descriptionInputRef.current?.value;
       if (descriptionFeature && value !== undefined) {
         descriptionFeature.set("description", value.trim());
       }
-      closeDescriptionDialog();
+      if (pendingDrawFeatureRef.current === descriptionFeature) {
+        pendingDrawFeatureRef.current = null;
+      }
+      setDescriptionFeature(null);
     };
 
     useImperativeHandle(ref, () => ({
@@ -380,8 +394,8 @@ const MapProvider = forwardRef(
           <CDialog
             open={descriptionFeature !== null}
             title="Descrição da geometria"
-            onClose={closeDescriptionDialog}
-            onCancel={closeDescriptionDialog}
+            onClose={cancelDescriptionDialog}
+            onCancel={cancelDescriptionDialog}
             onConfirm={saveDescription}
             cancelChildren="Cancelar"
             confirmChildren="Confirmar"

@@ -52,6 +52,8 @@ const QuestionCreation = ({
   categoryName,
   subcategoryId,
   subcategoryName,
+  categoryAllowsGeometryAssociation,
+  subcategoryAllowsGeometryAssociation,
   open,
   onClose,
   fetchCategoriesAfterCreation,
@@ -62,6 +64,8 @@ const QuestionCreation = ({
   categoryName: string | undefined;
   subcategoryId: number | undefined;
   subcategoryName: string | undefined;
+  categoryAllowsGeometryAssociation?: boolean;
+  subcategoryAllowsGeometryAssociation?: boolean;
   open: boolean;
   onClose: () => void;
   fetchCategoriesAfterCreation: () => void;
@@ -540,6 +544,12 @@ const QuestionCreation = ({
               draft={previewDraft}
               categoryName={activeCategoryName}
               subcategoryName={activeSubcategoryName ?? undefined}
+              categoryAllowsGeometryAssociation={
+                categoryAllowsGeometryAssociation
+              }
+              subcategoryAllowsGeometryAssociation={
+                subcategoryAllowsGeometryAssociation
+              }
             />
           )}
         </div>

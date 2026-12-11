@@ -17,6 +17,9 @@ const adminSQLiteDbClearTransaction: SQLiteTransactionOperation[] = [
     statement: `DELETE FROM "response_geometry";`,
   },
   {
+    statement: `DELETE FROM "form_item_geometry";`,
+  },
+  {
     statement: `DELETE FROM "response";`,
   },
   {
@@ -260,6 +263,8 @@ const adminSQLiteDbDataSync = async ({
         "optional",
         "active",
         "notes",
+        "allow_geometry_association",
+        "geometry_types",
         "created_at",
         "updated_at",
       ],
@@ -270,6 +275,8 @@ const adminSQLiteDbDataSync = async ({
         item.optional,
         item.active,
         item.notes,
+        item.allowGeometryAssociation,
+        JSON.stringify(item.geometryTypes),
         item.createdAt,
         item.updatedAt,
       ]),
@@ -283,6 +290,8 @@ const adminSQLiteDbDataSync = async ({
         "optional",
         "active",
         "notes",
+        "allow_geometry_association",
+        "geometry_types",
         "category_id",
       ],
       rows: subcategories.map((item) => [
@@ -292,6 +301,8 @@ const adminSQLiteDbDataSync = async ({
         item.optional,
         item.active,
         item.notes,
+        item.allowGeometryAssociation,
+        JSON.stringify(item.geometryTypes),
         item.categoryId,
       ]),
     },

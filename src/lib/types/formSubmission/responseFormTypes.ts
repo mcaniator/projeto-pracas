@@ -27,6 +27,12 @@ export const responseFormGeometrySchema = z.object({
 
 export type ResponseFormGeometry = z.infer<typeof responseFormGeometrySchema>;
 
+export type FormItemGeometry = {
+  formItemId: number;
+  itemType: "CATEGORY" | "SUBCATEGORY";
+  geometries: ResponseGeometry[];
+};
+
 export const responseFormImageSyncStatusSchema = z.enum(["SYNCED", "UNSYNCED"]);
 
 export type ResponseFormImageSyncStatus = z.infer<

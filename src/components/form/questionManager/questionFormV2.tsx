@@ -83,6 +83,13 @@ const QuestionFormV2 = ({
 
   const [questionToEdit, setQuestionToEdit] =
     useState<QuestionPickerQuestionToEdit | null>(null);
+    
+  const questionToEditCategory = categories.find(
+    (category) => category.id === questionToEdit?.categoryId,
+  );
+  const questionToEditSubcategory = questionToEditCategory?.subcategory.find(
+    (subcategory) => subcategory.id === questionToEdit?.subcategoryId,
+  );
 
   const [fetchQuestionsByCategoryAndSubcategory, loadingQuestions] =
     useFetchQuestionsByCategoryAndSubcategory({
@@ -147,7 +154,7 @@ const QuestionFormV2 = ({
     } else if (currentSearchMethod === SEARCH_METHODS.NAME) {
       setCategoriesList([]);
     }
-  }, [currentSearchMethod]);
+  }, [currentSearchMethod, searchByCategoryAndSubcateogory, selectedCategoryAndSubcategoryId]);
 
   const handleOpenQuestionEdit = (question: QuestionPickerQuestionToEdit) => {
     setQuestionToEdit(question);
@@ -167,7 +174,7 @@ const QuestionFormV2 = ({
         subcategoryId: 0,
         verifySubcategoryNullness: false,
       });
-  }, [categories]);
+  }, [categories, selectedCategoryAndSubcategoryId.categoryId]);
 
   useEffect(() => {
     searchQuestions();
@@ -288,6 +295,12 @@ const QuestionFormV2 = ({
         subcategoryId={questionToEdit?.subcategoryId ?? undefined}
         categoryName={questionToEdit?.categoryName}
         subcategoryName={questionToEdit?.subcategoryName ?? undefined}
+        categoryAllowsGeometryAssociation={
+          questionToEditCategory?.allowGeometryAssociation
+        }
+        subcategoryAllowsGeometryAssociation={
+          questionToEditSubcategory?.allowGeometryAssociation
+        }
         onClose={() => {
           setQuestionToEdit(null);
         }}

@@ -34,7 +34,8 @@ const getLocationPolygonExtent = (
   const geometry = new GeoJSON().readGeometry(locationPolygonGeoJson);
   if (!geometry) return null;
 
-  return geometry.getExtent();
+  const extent = geometry.getExtent();
+  return isEmpty(extent) ? null : extent;
 };
 
 const getResponseGeometriesExtent = (

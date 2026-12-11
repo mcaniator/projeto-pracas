@@ -4,6 +4,7 @@ import {
   APIRequestParams,
   APIResponseInfo,
 } from "@/lib/types/backendCalls/APIResponse";
+import { FormUse } from "@prisma/client";
 import { z } from "zod";
 
 export const sqliteSyncParamsSchema = z.object({
@@ -81,9 +82,13 @@ export const fetchSQLiteSyncData = async (
     FROM location
     WHERE city_id = ${params.cityId}
   `;
+  const syncedFormUseFilter = {
+    in: [FormUse.ASSESSMENT, FormUse.TALLY_AND_BEHAVIORAL_MAP],
+  };
   const syncedFormFilter = {
     archived: false,
     finalized: true,
+    formUse: syncedFormUseFilter,
   };
 
   const getFormsData = prisma.form.findMany({
@@ -101,6 +106,7 @@ export const fetchSQLiteSyncData = async (
   });
   const getCategoriesData = prisma.category.findMany({
     where: {
+      formUse: syncedFormUseFilter,
       formItems: {
         some: {
           form: syncedFormFilter,
@@ -112,6 +118,7 @@ export const fetchSQLiteSyncData = async (
   });
   const getSubcategoriesData = prisma.subcategory.findMany({
     where: {
+      formUse: syncedFormUseFilter,
       formItems: {
         some: {
           form: syncedFormFilter,
@@ -122,6 +129,7 @@ export const fetchSQLiteSyncData = async (
   });
   const getQuestionsData = prisma.question.findMany({
     where: {
+      formUse: syncedFormUseFilter,
       formItems: {
         some: {
           form: syncedFormFilter,

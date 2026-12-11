@@ -135,16 +135,56 @@ const categoryInfoToCreateSchema = z.object({
   formUse: z.nativeEnum(FormUse),
   name: z.string().trim().min(1).max(255),
   notes: z.string().trim().optional().nullish(),
+  allowGeometryAssociation: z.preprocess(
+    (value) => (value === null || value === "" ? false : value),
+    booleanFromString,
+  ),
+  geometryTypes: z
+    .array(z.nativeEnum(QuestionGeometryTypes))
+    .optional()
+    .default([]),
   categoryId: z.coerce.number().int().finite().nonnegative().optional(),
-});
+  cloneCategoryId: z.preprocess(
+    (value) => (value === null || value === "" ? undefined : value),
+    z.coerce.number().int().positive().optional(),
+  ),
+}).refine(
+  ({ allowGeometryAssociation, geometryTypes }) =>
+    !allowGeometryAssociation || geometryTypes.length > 0,
+  {
+    path: ["geometryTypes"],
+    message:
+      "Selecione ao menos um tipo de geometria quando a associação estiver habilitada.",
+  },
+);
 
 const subcategoryInfoToCreateSchema = z.object({
   formUse: z.nativeEnum(FormUse),
   name: z.string().trim().min(1).max(255),
   categoryId: z.coerce.number().int().finite().nonnegative(),
   notes: z.string().trim().optional().nullish(),
+  allowGeometryAssociation: z.preprocess(
+    (value) => (value === null || value === "" ? false : value),
+    booleanFromString,
+  ),
+  geometryTypes: z
+    .array(z.nativeEnum(QuestionGeometryTypes))
+    .optional()
+    .default([]),
   subcategoryId: z.coerce.number().int().finite().nonnegative().optional(),
-});
+  cloneSubcategoryId: z.preprocess(
+    (value) => (value === null || value === "" ? undefined : value),
+    z.coerce.number().int().positive().optional(),
+  ),
+}).refine(
+  ({ allowGeometryAssociation, geometryTypes }) =>
+    !allowGeometryAssociation || geometryTypes.length > 0,
+  {
+    path: ["geometryTypes"],
+    message:
+      "Selecione ao menos um tipo de geometria quando a associação estiver habilitada.",
+  },
+);
 
 const questionSchema = z.object({
   formUse: z.nativeEnum(FormUse),
@@ -417,12 +457,27 @@ const assessmentImportDataSchema = z.object({
       ),
     }),
   ),
+  formItemGeometries: z
+    .array(
+      z.object({
+        formItemId: z.number().int().positive(),
+        itemType: z.enum(["CATEGORY", "SUBCATEGORY"]),
+        geometries: z.array(
+          z.object({
+            type: z.enum(["Point", "Polygon"]),
+            coordinates: z.union([
+              z.array(z.number().finite()).min(2),
+              z.array(z.array(z.array(z.number().finite()).min(2)).min(1)),
+            ]),
+            localId: z.string().optional(),
+            description: z.string().nullable().optional(),
+          }),
+        ),
+      }),
+    )
+    .optional(),
   driveFolderUrl: z.string().nullable(),
 });
 
-
-export {
-  questionsOnFormsSchema,
-  assessmentImportDataSchema,
-};
+export { questionsOnFormsSchema, assessmentImportDataSchema };
 // #endregion
