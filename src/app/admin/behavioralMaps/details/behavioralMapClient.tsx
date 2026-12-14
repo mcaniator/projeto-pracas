@@ -4,6 +4,7 @@ import RevertTallyDraftDialog from "@/app/admin/tallys/details/revertTallyDraftD
 import CDynamicIcon from "@/components/ui/dynamicIcon/cDynamicIcon";
 import type { ResponseFormV2Handle } from "@/components/ui/responseForm/responseFormV2";
 import dayjs from "@/lib/dayjs";
+import { useFormDriveFolderDraft } from "@/lib/hooks/useFormDriveFolderDraft";
 import type { SaveBehavioralMapResponse } from "@/lib/serverFunctions/mutations/behavioralMapSubmission";
 import type { FetchBehavioralMapDetailsResponse } from "@/lib/serverFunctions/queries/behavioralMap";
 import type {
@@ -62,6 +63,15 @@ const BehavioralMapClient = ({
     behavioralMapSubmission.behavioralMapProtocolStructure
       .behavioralMapProtocolGroups;
   const formSubmission = behavioralMapSubmission.formSubmission;
+  const {
+    control: driveFolder,
+    url: driveFolderUrl,
+    clear: clearDriveFolderDraft,
+    hasDraft: hasDriveDraft,
+  } = useFormDriveFolderDraft(
+    "behavioral-map-" + behavioralMapDetails.id,
+    formSubmission?.driveFolderUrl ?? null,
+  );
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
   const [openRevertDraftDialog, setOpenRevertDraftDialog] = useState(false);
   const [openDeleteBehavioralMapDialog, setOpenDeleteBehavioralMapDialog] =
@@ -651,13 +661,15 @@ const BehavioralMapClient = ({
         ...draftValues,
         isFinalized: savedAsFinalized,
       });
+      clearDriveFolderDraft(driveFolderUrl);
       setIsFinalized(savedAsFinalized);
     },
-    [draftValues, markSaved],
+    [clearDriveFolderDraft, draftValues, driveFolderUrl, markSaved],
   );
 
   const handleRevertDraft = async () => {
     if (!(await applySavedVersion())) return;
+    clearDriveFolderDraft();
     setOpenRevertDraftDialog(false);
     enqueueSnackbar("Revertido com sucesso!", { variant: "success" });
   };
@@ -748,7 +760,7 @@ const BehavioralMapClient = ({
         username={behavioralMapDetails.user.username}
         startDate={startDate}
         onStartDateChange={setStartDate}
-        pendingSave={draftUpdatedAt !== undefined}
+        pendingSave={draftUpdatedAt !== undefined || hasDriveDraft}
         onRevertDraft={() => setOpenRevertDraftDialog(true)}
         onDelete={() => setOpenDeleteBehavioralMapDialog(true)}
         onClose={() => setIsEvaluationDialogOpen(false)}
@@ -764,6 +776,7 @@ const BehavioralMapClient = ({
         behavioralMapId={behavioralMapDetails.id}
         open={openDeleteBehavioralMapDialog}
         onDeleteSuccess={async () => {
+          clearDriveFolderDraft();
           await clearDraft();
         }}
         onClose={() => setOpenDeleteBehavioralMapDialog(false)}
@@ -774,6 +787,7 @@ const BehavioralMapClient = ({
           open={isFormDialogOpen}
           responseFormRef={responseFormRef}
           formSubmission={formSubmission}
+          driveFolder={driveFolder}
           locationPolygonGeoJson={behavioralMapDetails.location.st_asgeojson}
           serializedFormValues={serializedFormValues}
           geometries={geometries}
@@ -787,7 +801,11 @@ const BehavioralMapClient = ({
         behavioralMapId={behavioralMapDetails.id}
         formSubmission={
           formSubmission ?
-            { responses: serializedFormValues, geometries }
+            {
+              driveFolderUrl: hasDriveDraft ? driveFolderUrl : undefined,
+              responses: serializedFormValues,
+              geometries,
+            }
           : undefined
         }
         observations={observations}
@@ -813,7 +831,11 @@ const BehavioralMapClient = ({
             updatedAt: pendingDraftChoice.draftUpdatedAt,
           }}
           onChooseDraft={() => applyDraft(pendingDraftChoice)}
-          onChooseSaved={() => void applySavedVersion()}
+          onChooseSaved={() => {
+            void applySavedVersion().then((applied) => {
+              if (applied) clearDriveFolderDraft();
+            });
+          }}
         />
       )}
     </div>

@@ -65,7 +65,6 @@ const assessmentSchema = z.array(
     endDate: z.coerce.date().nullable(),
     isFinalized: sqliteBooleanSchema,
     updatedAt: z.coerce.date(),
-    driveFolderUrl: z.string().nullable(),
     userId: z.string(),
     username: z.string(),
     locationId: z.coerce.number(),
@@ -90,7 +89,6 @@ const editableAssessmentSchema = z.object({
   endDate: z.coerce.date().nullable(),
   isFinalized: sqliteBooleanSchema,
   isPublic: sqliteBooleanSchema,
-  driveFolderUrl: z.string().nullable(),
   userId: z.string(),
   locationId: z.coerce.number(),
   formId: z.coerce.number(),
@@ -130,14 +128,13 @@ const createAdminSQLiteAssessment = async (
           end_date,
           is_finalized,
           is_public,
-          drive_folder_url,
           user_id,
           location_id,
           form_id,
           form_submission_id,
           created_at,
           updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, last_insert_rowid(), ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, last_insert_rowid(), ?, ?)`,
         values: [
           assessmentId,
           0,
@@ -145,7 +142,6 @@ const createAdminSQLiteAssessment = async (
           null,
           0,
           0,
-          null,
           userId,
           locationId,
           formId,
@@ -202,7 +198,10 @@ const createAdminSQLiteAssessmentFromRemoteAssessment = async (
       .parse(currentUserValues.values[0]).id;
     const now = new Date();
     const createFormSubmissionOperation =
-      getAdminSQLiteFormSubmissionCreateOperation({ formId: data.formId });
+      getAdminSQLiteFormSubmissionCreateOperation({
+        formId: data.formId,
+        driveFolderUrl: data.driveFolderUrl,
+      });
 
     await adminSQLiteDb.executeTransaction([
       createFormSubmissionOperation,
@@ -214,14 +213,13 @@ const createAdminSQLiteAssessmentFromRemoteAssessment = async (
           end_date,
           is_finalized,
           is_public,
-          drive_folder_url,
           user_id,
           location_id,
           form_id,
           form_submission_id,
           created_at,
           updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, last_insert_rowid(), ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, last_insert_rowid(), ?, ?)`,
         values: [
           1,
           data.id,
@@ -229,7 +227,6 @@ const createAdminSQLiteAssessmentFromRemoteAssessment = async (
           data.endDate,
           data.isFinalized,
           data.isPublic,
-          data.driveFolderUrl,
           userId,
           data.locationId,
           data.formId,
@@ -492,7 +489,6 @@ const fetchAdminSQLiteAssessmentTableData = async (
           end_date AS endDate,
           is_finalized AS isFinalized,
           is_public AS isPublic,
-          drive_folder_url AS driveFolderUrl,
           user_id AS userId,
           location_id AS locationId,
           form_id AS formId,
@@ -538,14 +534,8 @@ const fetchAdminSQLiteAssessmentTableData = async (
 const adminSQLiteAssessmentSubmit = async (
   request: APIRequestData<AssessmentSubmitData>,
 ): Promise<APIResponse<AssessmentSubmitResponse>> => {
-  const {
-    assessmentId,
-    formSubmission,
-    startDate,
-    endDate,
-    isFinalized,
-    driveFolderUrl,
-  } = request.data!;
+  const { assessmentId, formSubmission, startDate, endDate, isFinalized } =
+    request.data!;
 
   try {
     const currentUserValues = await adminSQLiteDb.query({
@@ -570,7 +560,6 @@ const adminSQLiteAssessmentSubmit = async (
           end_date AS endDate,
           is_finalized AS isFinalized,
           is_public AS isPublic,
-          drive_folder_url AS driveFolderUrl,
           user_id AS userId,
           location_id AS locationId,
           form_id AS formId,
@@ -620,15 +609,13 @@ const adminSQLiteAssessmentSubmit = async (
     await adminSQLiteDb.executeTransaction([
       {
         statement: `UPDATE assessment
-          SET start_date = ?, end_date = ?, is_finalized = ?, is_public = ?,
-            drive_folder_url = ?, updated_at = ?
+          SET start_date = ?, end_date = ?, is_finalized = ?, is_public = ?, updated_at = ?
           WHERE id = ?`,
         values: [
           startDate.toISOString(),
           endDate?.toISOString() ?? null,
           isFinalized ? 1 : 0,
           isFinalized && assessment.isPublic ? 1 : 0,
-          driveFolderUrl,
           now.toISOString(),
           assessment.id,
         ],
@@ -863,7 +850,6 @@ const fetchAdminSQLiteAssessmentDetails = async (
           a.end_date AS endDate,
           a.is_finalized AS isFinalized,
           a.updated_at AS updatedAt,
-          a.drive_folder_url AS driveFolderUrl,
           a.form_submission_id AS formSubmissionId,
           u.id AS userId,
           u.username,
@@ -899,7 +885,6 @@ const fetchAdminSQLiteAssessmentDetails = async (
           endDate: assessment.endDate,
           isFinalized: assessment.isFinalized,
           updatedAt: assessment.updatedAt,
-          driveFolderUrl: assessment.driveFolderUrl,
           location: {
             id: assessment.locationId,
             name: assessment.locationName,

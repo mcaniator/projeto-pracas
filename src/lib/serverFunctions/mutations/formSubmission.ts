@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 
 export const formSubmissionDataSchema = z.object({
+  driveFolderUrl: z.string().max(2083).nullable().optional(),
   responses: serializedFormValuesSchema,
   geometries: z.array(responseFormGeometrySchema),
 });
@@ -87,7 +88,7 @@ export type getFormSubmissionUpdateTransactionsParams = {
  */
 export const getFormSubmissionUpdateTransactions = async ({
   formSubmissionId,
-  formSubmission: { responses, geometries },
+  formSubmission: { driveFolderUrl, responses, geometries },
   prismaClient = prisma,
   responseGeometryIdsByLocalId,
 }: getFormSubmissionUpdateTransactionsParams): Promise<
@@ -338,6 +339,15 @@ export const getFormSubmissionUpdateTransactions = async ({
           (id, form_submission_id, question_id, geometry, description, updated_at)
         VALUES ${Prisma.join(geometryRows)}
       `,
+    );
+  }
+
+  if (driveFolderUrl !== undefined) {
+    transactions.push(
+      prismaClient.formSubmission.updateMany({
+        where: { id: formSubmissionId },
+        data: { driveFolderUrl },
+      }),
     );
   }
 

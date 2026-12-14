@@ -130,13 +130,13 @@ const SaveAssessmentDialog = ({
               data: {
                 assessmentId,
                 formSubmission: {
+                  driveFolderUrl,
                   responses: serializedFormValues,
                   geometries,
                 },
                 startDate: startDate.toDate(),
                 endDate: endDate?.toDate() ?? null,
                 isFinalized: isFinalized,
-                driveFolderUrl: driveFolderUrl,
               },
             });
 
@@ -179,7 +179,7 @@ const SaveAssessmentDialog = ({
         isFinalized: isFinalized,
         startDate: startDate.toDate(),
         endDate: endDate?.toDate() ?? null,
-        driveFolderUrl: driveFolderUrl,
+        formSubmission: { driveFolderUrl },
         responseFormValues: serializedFormValues,
         geometries: geometries,
       });
@@ -217,13 +217,13 @@ const SaveAssessmentDialog = ({
             data: {
               assessmentId,
               formSubmission: {
+                driveFolderUrl,
                 responses: serializedFormValues,
                 geometries,
               },
               startDate: startDate.toDate(),
               endDate: endDate?.toDate() ?? null,
               isFinalized: isFinalized,
-              driveFolderUrl: driveFolderUrl,
             },
           });
         } else {
@@ -236,13 +236,13 @@ const SaveAssessmentDialog = ({
           data: {
             assessmentId,
             formSubmission: {
+              driveFolderUrl,
               responses: serializedFormValues,
               geometries,
             },
             startDate: startDate.toDate(),
             endDate: endDate?.toDate() ?? null,
             isFinalized: isFinalized,
-            driveFolderUrl: driveFolderUrl,
           },
         });
         if (!offlineSaveResponse.data) {

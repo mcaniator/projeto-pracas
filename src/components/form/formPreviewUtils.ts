@@ -100,6 +100,7 @@ export const buildFormPreviewSubmission = ({
       ),
       calculations: formStructure.calculations ?? [],
     },
+    driveFolderUrl: null,
     responsesFormValues,
     geometries: [],
   };

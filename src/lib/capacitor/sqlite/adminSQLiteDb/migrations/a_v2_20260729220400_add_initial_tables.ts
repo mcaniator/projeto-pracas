@@ -206,6 +206,7 @@ const a_v2_20260729220400_add_initial_tables = new SQLiteMigration({
     },
     {
       statement: `CREATE TABLE form_submission (
+        drive_folder_url TEXT,
         id INTEGER PRIMARY KEY,
         form_id INTEGER NOT NULL REFERENCES form(id) ON DELETE RESTRICT ON UPDATE CASCADE,
         UNIQUE (id, form_id)
@@ -223,7 +224,6 @@ const a_v2_20260729220400_add_initial_tables = new SQLiteMigration({
         end_date TEXT,
         is_finalized INTEGER NOT NULL CHECK (is_finalized IN (0, 1)),
         is_public INTEGER NOT NULL CHECK (is_public IN (0, 1)),
-        drive_folder_url TEXT,
         user_id TEXT NOT NULL REFERENCES "user"(id),
         location_id INTEGER NOT NULL REFERENCES location(id),
         form_id INTEGER NOT NULL REFERENCES form(id),

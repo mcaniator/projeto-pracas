@@ -13,7 +13,10 @@ export const assessmentDraftSchema = z.object({
   isFinalized: z.boolean(),
   startDate: z.coerce.date(),
   endDate: z.coerce.date().nullable(),
-  driveFolderUrl: z.string().nullable(),
+  formSubmission: z
+    .object({ driveFolderUrl: z.string().nullable() })
+    .optional(),
+  driveFolderUrl: z.string().nullable().optional(),
   responseFormValues: serializedFormValuesSchema,
   geometries: z.array(responseFormGeometrySchema),
 });

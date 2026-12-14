@@ -203,7 +203,7 @@ export const getFormSubmissionData = async ({
 }: GetFormSubmissionDataParams) => {
   const formSubmission = await prisma.formSubmission.findUnique({
     where: { id: formSubmissionId },
-    select: { formId: true },
+    select: { formId: true, driveFolderUrl: !publicQuestionsOnly },
   });
 
   if (!formSubmission) {
@@ -239,6 +239,7 @@ export const getFormSubmissionData = async ({
         { calculations: formStructure.calculations ?? [] }
       : {}),
     },
+    driveFolderUrl: formSubmission.driveFolderUrl ?? null,
     responsesFormValues,
     geometries: groupResponseGeometriesByQuestion(rawGeometries),
   };

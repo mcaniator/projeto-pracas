@@ -3,7 +3,6 @@
 import AssessmentImportDataDialog from "@/app/admin/assessments/details/assessmentImportDataDialog";
 import ChooseResponsesSourceDialog from "@/app/admin/assessments/details/chooseResponsesSourceDialog";
 import DeleteAssessmentDialog from "@/app/admin/assessments/details/deleteAssessmentDialog";
-import DriveFolderUrlDialog from "@/app/admin/assessments/details/driveFolderUrlDialog";
 import {
   deleteAssessmentResponsesDraft,
   fetchAssessmentResponsesDraft,
@@ -28,11 +27,10 @@ import { dateTimeFormatter } from "@/lib/formatters/dateFormatters";
 import { useAppSnackbar } from "@/lib/hooks/useAppSnackbar";
 import type { FetchAssessmentDetailsResponse } from "@/lib/serverFunctions/queries/assessment";
 import type { AssessmentDraft } from "@/lib/types/assessments/assessmentDraft";
-import type { SerializedFormValues } from "@/lib/types/formSubmission/responseFormTypes";
+import { type SerializedFormValues } from "@/lib/types/formSubmission/responseFormTypes";
 import { useMediaQuery, useTheme } from "@mui/material";
 import {
   IconArrowBackUp,
-  IconBrandGoogleDrive,
   IconClipboard,
   IconClipboardCheck,
   IconClipboardData,
@@ -93,11 +91,10 @@ const AssessmentClient = ({
   const [startDate, setStartDate] = useState<Dayjs>(
     dayjs(assessmentDetails.startDate),
   );
-  const [openDriveFolderUrlDialog, setOpenDriveFolderUrlDialog] =
-    useState(false);
   const [driveFolderUrl, setDriveFolderUrl] = useState<string | null>(
-    assessmentDetails.driveFolderUrl,
+    formSubmission.driveFolderUrl,
   );
+  const driveFolderUrlRef = useRef(driveFolderUrl);
   const [openSaveDialog, setOpenSaveDialog] = useState(false);
   const [openDeleteAssessmentDialog, setOpenDeleteAssessmentDialog] =
     useState(false);
@@ -119,15 +116,9 @@ const AssessmentClient = ({
   const isDirtyRef = useRef(false);
   const draftSaveTimeoutRef = useRef<number | undefined>(undefined);
 
-  const scheduleDraftSave = useCallback(() => {
-    if (!isDirtyRef.current) {
-      return;
-    }
-
-    setPendingSave(true);
-    window.clearTimeout(draftSaveTimeoutRef.current);
-    draftSaveTimeoutRef.current = window.setTimeout(() => {
-      const assessmentDraft: AssessmentDraft = {
+  const saveDraft = useCallback(
+    async (url = driveFolderUrlRef.current) => {
+      const draft: AssessmentDraft = {
         id: assessmentDetails.id,
         userId: user.id,
         username: user.username,
@@ -136,23 +127,44 @@ const AssessmentClient = ({
         isFinalized,
         startDate: startDate.toDate(),
         endDate: endDate?.toDate() ?? null,
-        driveFolderUrl,
+        formSubmission: { driveFolderUrl: url },
         responseFormValues: serializedFormValuesRef.current,
         geometries: geometriesRef.current,
       };
+      await saveAssessmentResponsesDraft(draft);
+      setPendingSave(true);
+      setDraftUpdatedAt(draft.draftUpdatedAt);
+    },
+    [
+      assessmentDetails.id,
+      endDate,
+      isFinalized,
+      startDate,
+      user.id,
+      user.username,
+    ],
+  );
 
-      void saveAssessmentResponsesDraft(assessmentDraft);
-      setDraftUpdatedAt(assessmentDraft.draftUpdatedAt);
+  const scheduleDraftSave = useCallback(() => {
+    if (!isDirtyRef.current) return;
+    setPendingSave(true);
+    window.clearTimeout(draftSaveTimeoutRef.current);
+    draftSaveTimeoutRef.current = window.setTimeout(() => {
+      void saveDraft().catch(() =>
+        enqueueSnackbar("Erro ao salvar o rascunho da avaliação.", {
+          variant: "error",
+        }),
+      );
     }, 500);
-  }, [
-    assessmentDetails.id,
-    driveFolderUrl,
-    endDate,
-    isFinalized,
-    startDate,
-    user.id,
-    user.username,
-  ]);
+  }, [enqueueSnackbar, saveDraft]);
+
+  const saveDriveFolder = async (url: string | null) => {
+    window.clearTimeout(draftSaveTimeoutRef.current);
+    await saveDraft(url);
+    driveFolderUrlRef.current = url;
+    setDriveFolderUrl(url);
+    isDirtyRef.current = true;
+  };
 
   const handleValuesChange = useCallback(
     ({ serializedValues, source }: ResponseFormValuesChange) => {
@@ -189,13 +201,20 @@ const AssessmentClient = ({
       setEndDate(
         assessmentDraft.endDate ? dayjs(assessmentDraft.endDate) : null,
       );
-      setDriveFolderUrl(assessmentDraft.driveFolderUrl);
+      const draftFolderUrl =
+        assessmentDraft.formSubmission ?
+          assessmentDraft.formSubmission.driveFolderUrl
+        : assessmentDraft.driveFolderUrl !== undefined ?
+          assessmentDraft.driveFolderUrl
+        : formSubmission.driveFolderUrl;
+      driveFolderUrlRef.current = draftFolderUrl;
+      setDriveFolderUrl(draftFolderUrl);
       geometriesRef.current = assessmentDraft.geometries;
       isDirtyRef.current = false;
       setPendingDraftAssessmentChoice(undefined);
       setPendingSave(true);
     },
-    [],
+    [formSubmission.driveFolderUrl],
   );
 
   const applySavedAssessmentValues = useCallback(() => {
@@ -212,7 +231,9 @@ const AssessmentClient = ({
       setEndDate(
         assessmentDetails.endDate ? dayjs(assessmentDetails.endDate) : null,
       );
-      setDriveFolderUrl(assessmentDetails.driveFolderUrl);
+      window.clearTimeout(draftSaveTimeoutRef.current);
+      driveFolderUrlRef.current = formSubmission.driveFolderUrl;
+      setDriveFolderUrl(formSubmission.driveFolderUrl);
       geometriesRef.current = formSubmission.geometries;
       isDirtyRef.current = false;
       setPendingDraftAssessmentChoice(undefined);
@@ -236,6 +257,7 @@ const AssessmentClient = ({
   }, [
     assessmentDetails,
     enqueueSnackbar,
+    formSubmission.driveFolderUrl,
     formSubmission.geometries,
     formSubmission.responsesFormValues,
     setLoadingOverlay,
@@ -266,6 +288,7 @@ const AssessmentClient = ({
         : null,
       );
       setIsFinalized(importedData.isFinalized);
+      driveFolderUrlRef.current = importedData.driveFolderUrl;
       setDriveFolderUrl(importedData.driveFolderUrl);
       isDirtyRef.current = true;
       scheduleDraftSave();
@@ -384,16 +407,6 @@ const AssessmentClient = ({
           </>
         )}
         <CButton
-          square
-          tooltip="Drive"
-          enableTopLeftChip={!!driveFolderUrl}
-          topLeftChipLabel="1"
-          disabled={!isFilling && !driveFolderUrl}
-          onClick={() => setOpenDriveFolderUrlDialog(true)}
-        >
-          <IconBrandGoogleDrive />
-        </CButton>
-        <CButton
           topLeftChipLabel="!"
           enableTopLeftChip={pendingSave}
           tooltip="Reverter alterações locais"
@@ -438,6 +451,11 @@ const AssessmentClient = ({
         <ResponseFormV2
           ref={responseFormRef}
           header={responseFormHeader}
+          driveFolder={{
+            url: driveFolderUrl,
+            attachmentScope: "assessment-" + assessmentDetails.id,
+            onSave: saveDriveFolder,
+          }}
           formSubmission={formSubmission}
           readOnly={!isFilling}
           locationPolygonGeoJson={locationPolygonGeoJson}
@@ -521,17 +539,6 @@ const AssessmentClient = ({
           setOpenRevertAssessmentDraftDialog(false);
           applySavedAssessmentValues();
           enqueueSnackbar("Revertido com sucesso!", { variant: "success" });
-        }}
-      />
-      <DriveFolderUrlDialog
-        open={openDriveFolderUrlDialog}
-        driveFolderUrl={driveFolderUrl}
-        isFilling={isFilling}
-        onClose={() => setOpenDriveFolderUrlDialog(false)}
-        onConfirm={(url) => {
-          isDirtyRef.current = true;
-          setDriveFolderUrl(url);
-          scheduleDraftSave();
         }}
       />
       {!!pendingDraftAssessmentChoice && (

@@ -75,7 +75,11 @@ const FormSubmissionViewer = ({
   );
 };
 
-const COMPACT_GRID_CHARACTER_TYPES = new Set(["BOOLEAN", "NUMBER"]);
+const COMPACT_GRID_CHARACTER_TYPES = new Set([
+  "BOOLEAN",
+  "NUMBER",
+  "ATTACHMENT",
+]);
 
 const QuestionValues = ({
   formSubmission,

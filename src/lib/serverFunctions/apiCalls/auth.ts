@@ -1,3 +1,4 @@
+import { clearGoogleDriveUploadAuthorization } from "@/lib/googleDrive/picker";
 import type { FetchCurrentUserResponse } from "@/lib/serverFunctions/queries/user";
 import { UseFetchAPIParams } from "@/lib/types/backendCalls/APIResponse";
 import { useFetchAPI } from "@/lib/utils/useFetchAPI";
@@ -34,7 +35,13 @@ export const useLogin = (params?: UseFetchAPIParams<LoginResponse>) => {
 export const useLogout = (params?: UseFetchAPIParams<LogoutResponse>) => {
   return useFetchAPI<LogoutResponse, Record<string, never>>({
     url: "/api/auth/logout",
-    callbacks: params?.callbacks,
+    callbacks: {
+      ...params?.callbacks,
+      onSuccess: (response) => {
+        clearGoogleDriveUploadAuthorization();
+        params?.callbacks?.onSuccess?.(response);
+      },
+    },
     options: {
       method: "POST",
     },

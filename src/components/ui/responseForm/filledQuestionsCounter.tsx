@@ -1,12 +1,17 @@
 "use client";
 
 import dayjs from "@/lib/dayjs";
-import type { FormValues } from "@/lib/types/formSubmission/responseFormTypes";
+import {
+  type FormValues,
+  isAttachmentResponseValue,
+} from "@/lib/types/formSubmission/responseFormTypes";
 import { Chip } from "@mui/material";
 import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
 import { type Control, useWatch } from "react-hook-form";
 
 const isFilled = (value: FormValues[string] | undefined) => {
+  if (isAttachmentResponseValue(value)) return value.uploaded;
+
   const normalizedValue = value === undefined ? null : value;
 
   return (

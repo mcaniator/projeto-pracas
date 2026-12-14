@@ -11,6 +11,7 @@ import { BooleanValueRenderer } from "./booleanValueRenderer";
 import FormSubmissionGeometryDialog from "./geometryDialog";
 import { NumericValueRenderer } from "./numericValueRenderer";
 import { PercentageValueRenderer } from "./percentageValueRenderer";
+import QuestionIcon from "./questionIcon";
 import { ScaleValueRenderer } from "./scaleValueRenderer";
 import { TextValueRenderer } from "./textValueRenderer";
 import { UnfilledValueRenderer } from "./unfilledValueRenderer";
@@ -21,6 +22,18 @@ export type ResolvedQuestionValue =
   | { kind: "attachment"; value: AttachmentResponseValue }
   | { kind: "text"; values: string[] }
   | { kind: "number"; values: number[] };
+
+const getAttachmentUrl = (storageLink: string | null | undefined) => {
+  if (!storageLink) return undefined;
+  try {
+    const url = new URL(storageLink);
+    return url.protocol === "http:" || url.protocol === "https:" ?
+        url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const QuestionResponseRenderer = ({
   question,
@@ -56,26 +69,22 @@ const QuestionResponseRenderer = ({
       )}
     </>
   );
-  if (resolvedValue.kind === "none") {
+  if (question.questionType === "ATTACHMENT") {
+    const attachment =
+      resolvedValue.kind === "attachment" ? resolvedValue.value : null;
     return renderWithGeometryDialog(
-      <UnfilledValueRenderer question={question} {...geometryRendererProps} />,
+      <QuestionIcon
+        question={question}
+        hasValue={attachment?.uploaded === true}
+        attachmentUrl={getAttachmentUrl(attachment?.storageLink)}
+        {...geometryRendererProps}
+      />,
     );
   }
 
-  if (resolvedValue.kind === "attachment") {
-    const { registered, uploaded, storageLink } = resolvedValue.value;
+  if (resolvedValue.kind === "none") {
     return renderWithGeometryDialog(
-      <TextValueRenderer
-        question={question}
-        value={[
-          `Registrado: ${registered ? "Sim" : "Não"}`,
-          `Enviado: ${uploaded ? "Sim" : "Não"}`,
-          storageLink ? `Link da pasta: ${storageLink}` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-        {...geometryRendererProps}
-      />,
+      <UnfilledValueRenderer question={question} {...geometryRendererProps} />,
     );
   }
 

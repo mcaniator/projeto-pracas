@@ -33,6 +33,7 @@ import { getAdminSQLiteFormStructure } from "./form";
 
 const formSubmissionSchema = z.object({
   formId: z.coerce.number(),
+  driveFolderUrl: z.string().nullable(),
 });
 
 const responsesSchema = z.array(
@@ -113,11 +114,13 @@ const toOptionResponseValue = (
 
 const getAdminSQLiteFormSubmissionCreateOperation = ({
   formId,
+  driveFolderUrl = null,
 }: {
   formId: number;
+  driveFolderUrl?: string | null;
 }): SQLiteTransactionOperation => ({
-  statement: `INSERT INTO form_submission (form_id) VALUES (?)`,
-  values: [formId],
+  statement: `INSERT INTO form_submission (form_id, drive_folder_url) VALUES (?, ?)`,
+  values: [formId, driveFolderUrl],
 });
 
 const getAdminSQLiteFormSubmissionResponseGeometries = async ({
@@ -160,7 +163,7 @@ const getAdminSQLiteFormSubmissionData = async ({
 }: GetAdminSQLiteFormSubmissionDataParams) => {
   const formSubmissionValues = await adminSQLiteDb.query({
     statement: `
-      SELECT form_id AS formId
+      SELECT form_id AS formId, drive_folder_url AS driveFolderUrl
       FROM form_submission
       WHERE id = ?
       LIMIT 1
@@ -175,6 +178,8 @@ const getAdminSQLiteFormSubmissionData = async ({
   }
 
   const { formId } = formSubmission.data;
+  const driveFolderUrl =
+    publicQuestionsOnly ? null : formSubmission.data.driveFolderUrl;
   const [
     formStructure,
     responsesValues,
@@ -340,6 +345,7 @@ const getAdminSQLiteFormSubmissionData = async ({
     .filter((category) => category.categoryChildren.length > 0);
 
   return {
+    driveFolderUrl,
     formStructure: {
       formId: formStructure.formId,
       formName: formStructure.formName,
@@ -384,7 +390,7 @@ const prepareFormSubmissionInsertOperations = ({
 
 const getAdminSQLiteFormSubmissionUpdateOperations = async ({
   formSubmissionId,
-  formSubmission: { responses, geometries },
+  formSubmission: { driveFolderUrl: nextDriveFolderUrl, responses, geometries },
   userId,
   updatedAt,
 }: GetAdminSQLiteFormSubmissionUpdateOperationsParams): Promise<
@@ -392,7 +398,7 @@ const getAdminSQLiteFormSubmissionUpdateOperations = async ({
 > => {
   const formSubmissionValues = await adminSQLiteDb.query({
     statement: `
-      SELECT form_id AS formId
+      SELECT form_id AS formId, drive_folder_url AS driveFolderUrl
       FROM form_submission
       WHERE id = ?
       LIMIT 1
@@ -601,6 +607,15 @@ const getAdminSQLiteFormSubmissionUpdateOperations = async ({
   );
 
   return [
+    ...(nextDriveFolderUrl === undefined ?
+      []
+    : [
+        {
+          statement:
+            "UPDATE form_submission SET drive_folder_url = ? WHERE id = ?",
+          values: [nextDriveFolderUrl, formSubmissionId],
+        },
+      ]),
     {
       statement: "DELETE FROM response WHERE form_submission_id = ?",
       values: [formSubmissionId],
