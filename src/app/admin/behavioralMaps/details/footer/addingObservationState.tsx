@@ -110,7 +110,7 @@ const AddingObservationState = ({
             />
           </div>
         : currentGroup ?
-          <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3">
+          <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">
                 {currentGroup.personCharacteristicGroup.title}
@@ -127,7 +127,7 @@ const AddingObservationState = ({
               </p>
             )}
 
-            <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-2 md:flex-none md:auto-rows-auto lg:grid-cols-3">
+            <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-2 lg:flex-none lg:auto-rows-auto lg:grid-cols-4">
               {currentGroup.characteristics.map(({ personCharacteristic }) => {
                 const characteristicId = personCharacteristic.id;
                 const isSelected = currentSelection.some(
