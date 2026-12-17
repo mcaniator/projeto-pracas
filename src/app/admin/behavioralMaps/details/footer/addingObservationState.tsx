@@ -82,14 +82,17 @@ const AddingObservationState = ({
     }
   };
 
-  const goForward = () => {
-    if (!canAdvance) return;
-
+  const advanceToNextGroup = () => {
     if (groupIndex < groups.length - 1) {
       setGroupIndex((index) => index + 1);
     } else {
       setIsQuantityStep(true);
     }
+  };
+
+  const goForward = () => {
+    if (!canAdvance) return;
+    advanceToNextGroup();
   };
 
   return (
@@ -100,14 +103,75 @@ const AddingObservationState = ({
           {dateTimeWithoutSecondsFormater.format(observedAt)}
         </p>
         {isQuantityStep ?
-          <div className="flex h-full flex-col items-center justify-center gap-3">
-            <h2 className="text-lg font-semibold">Quantidade de pessoas</h2>
-            <CCounterButtons
-              count={quantity}
-              min={1}
-              onIncrement={() => setQuantity((value) => value + 1)}
-              onDecrement={() => setQuantity((value) => Math.max(1, value - 1))}
-            />
+          <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <h2 className="text-lg font-semibold">Revise a observação</h2>
+              <p className="text-sm text-gray-600">
+                Confira antes de adicionar.
+              </p>
+            </div>
+
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="flex flex-col gap-1">
+                {groups.map((group) => {
+                  const selectedIds = new Set(
+                    (selectedCharacteristicsByGroup[group.id] ?? []).map(
+                      ({ personCharacteristicId }) => personCharacteristicId,
+                    ),
+                  );
+                  const selectedGroupCharacteristics =
+                    group.characteristics.filter(({ personCharacteristic }) =>
+                      selectedIds.has(personCharacteristic.id),
+                    );
+
+                  return (
+                    <div
+                      key={group.id}
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-gray-300 px-3 py-1.5"
+                    >
+                      <h3 className="shrink-0 font-medium">
+                        {group.personCharacteristicGroup.title}
+                      </h3>
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-3 gap-y-1">
+                        {selectedGroupCharacteristics.length > 0 ?
+                          selectedGroupCharacteristics.map(
+                            ({ personCharacteristic }) => (
+                              <span
+                                key={personCharacteristic.id}
+                                className="inline-flex items-center gap-1 text-sm"
+                                style={{ color: personCharacteristic.color }}
+                              >
+                                <CDynamicIcon
+                                  iconKey={personCharacteristic.iconKey}
+                                />
+                                {personCharacteristic.name}
+                              </span>
+                            ),
+                          )
+                        : <span className="text-sm text-gray-500">
+                            Nenhuma característica selecionada
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-gray-300 p-4">
+                <h3 className="text-center font-medium">
+                  Quantidade de pessoas
+                </h3>
+                <CCounterButtons
+                  count={quantity}
+                  min={1}
+                  onIncrement={() => setQuantity((value) => value + 1)}
+                  onDecrement={() =>
+                    setQuantity((value) => Math.max(1, value - 1))
+                  }
+                />
+              </div>
+            </div>
           </div>
         : currentGroup ?
           <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3">
@@ -186,9 +250,10 @@ const AddingObservationState = ({
                       variant={isSelected ? "contained" : "outlined"}
                       type="button"
                       aria-pressed={isSelected}
-                      onClick={() =>
-                        toggleCharacteristic(characteristicId, true)
-                      }
+                      onClick={() => {
+                        toggleCharacteristic(characteristicId, true);
+                        advanceToNextGroup();
+                      }}
                       className="min-h-16 w-full"
                       sx={{
                         width: "100%",

@@ -97,8 +97,8 @@ const BehavioralMapFooter = ({
   <footer
     className={`flex min-h-0 flex-col border-t border-gray-300 transition-[height] duration-300 ${
       state === BehavioralMapFooterState.ADDING_OBSERVATION ?
-        "h-[45%] lg:h-[40%]"
-      : "h-1/3"
+        "h-1/2 lg:h-[48%]"
+      : "h-[40%]"
     }`}
   >
     {state === BehavioralMapFooterState.IDLE ?

@@ -340,7 +340,7 @@ const BehavioralMapMap = ({
   return (
     <div
       className={`relative min-h-0 transition-[height] duration-300 ${
-        pendingPosition ? "h-[55%] lg:h-[60%]" : "h-2/3"
+        pendingPosition ? "h-1/2 lg:h-[52%]" : "h-[60%]"
       }`}
       aria-label="Mapa comportamental"
     >
