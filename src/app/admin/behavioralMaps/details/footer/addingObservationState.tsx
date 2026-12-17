@@ -94,7 +94,7 @@ const AddingObservationState = ({
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-auto p-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3">
         <p className="mb-3 text-sm text-gray-600">
           Data/hora da observação:{" "}
           {dateTimeWithoutSecondsFormater.format(observedAt)}
@@ -110,7 +110,7 @@ const AddingObservationState = ({
             />
           </div>
         : currentGroup ?
-          <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
+          <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">
                 {currentGroup.personCharacteristicGroup.title}
@@ -127,7 +127,7 @@ const AddingObservationState = ({
               </p>
             )}
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-2 md:flex-none md:auto-rows-auto lg:grid-cols-3">
               {currentGroup.characteristics.map(({ personCharacteristic }) => {
                 const characteristicId = personCharacteristic.id;
                 const isSelected = currentSelection.some(
@@ -139,7 +139,7 @@ const AddingObservationState = ({
                 return currentGroup.personCharacteristicGroup.isTagGroup ?
                     <div
                       key={characteristicId}
-                      className="flex min-h-14 items-center rounded-lg border p-2"
+                      className="flex min-h-16 min-w-0 items-center rounded-lg border p-2"
                       style={{
                         borderColor: color,
                         backgroundColor: "#ffffff",
@@ -160,16 +160,23 @@ const AddingObservationState = ({
                         formControlLabelSx={{
                           margin: 0,
                           width: "100%",
+                          "& .MuiFormControlLabel-label": {
+                            flex: 1,
+                          },
                         }}
                         label={
                           <span
-                            className="flex items-center gap-2"
+                            className="flex min-w-0 flex-1 items-center justify-center gap-2 text-center"
                             style={{ color }}
                           >
-                            <CDynamicIcon
-                              iconKey={personCharacteristic.iconKey}
-                            />
-                            <span>{personCharacteristic.name}</span>
+                            <span className="shrink-0">
+                              <CDynamicIcon
+                                iconKey={personCharacteristic.iconKey}
+                              />
+                            </span>
+                            <span className="min-w-0 break-words">
+                              {personCharacteristic.name}
+                            </span>
                           </span>
                         }
                       />
@@ -208,8 +215,10 @@ const AddingObservationState = ({
                           }),
                       }}
                     >
-                      <CDynamicIcon iconKey={personCharacteristic.iconKey} />
-                      <span className="font-medium">
+                      <span className="shrink-0">
+                        <CDynamicIcon iconKey={personCharacteristic.iconKey} />
+                      </span>
+                      <span className="min-w-0 whitespace-normal break-words text-left font-medium">
                         {personCharacteristic.name}
                       </span>
                     </CButton>;

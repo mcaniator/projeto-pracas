@@ -338,7 +338,12 @@ const BehavioralMapMap = ({
   }, 0);
 
   return (
-    <div className="relative h-2/3 min-h-0" aria-label="Mapa comportamental">
+    <div
+      className={`relative min-h-0 transition-[height] duration-300 ${
+        pendingPosition ? "h-[55%] md:h-2/3" : "h-2/3"
+      }`}
+      aria-label="Mapa comportamental"
+    >
       <MapProvider>
         {formGeometries && formCategories && (
           <>
