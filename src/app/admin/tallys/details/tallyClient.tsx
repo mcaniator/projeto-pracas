@@ -7,6 +7,7 @@ import CButton from "@/components/ui/cButton";
 import CChip from "@/components/ui/cChip";
 import CDateTimePicker from "@/components/ui/cDateTimePicker";
 import CHelpChip from "@/components/ui/cHelpChip";
+import CTabs from "@/components/ui/cTabs";
 import ResponseFormV2, {
   type ResponseFormFormItemGeometriesChange,
   type ResponseFormGeometriesChange,
@@ -22,6 +23,7 @@ import type {
   ResponseFormGeometry,
   SerializedFormValues,
 } from "@/lib/types/formSubmission/responseFormTypes";
+import { Tab } from "@mui/material";
 import {
   IconArrowBackUp,
   IconChartBar,
@@ -63,6 +65,7 @@ const TallyClient = ({
 }: {
   tallyDetails: TallyDetails;
 }) => {
+  const [selectedTab, setSelectedTab] = useState<"form" | "tally">("form");
   const responseFormRef = useRef<ResponseFormV2Handle>(null);
   const { user } = useUserContext();
   const { setLoadingOverlay } = useLoadingOverlay();
@@ -441,26 +444,47 @@ const TallyClient = ({
         titleIcon={<GrGroup size={28} />}
       />
 
-      <div className="min-h-0 flex-1">
-        {formSubmission ?
-          <ResponseFormV2
-            ref={responseFormRef}
-            header={header}
-            formSubmission={formSubmission}
-            readOnly={readOnly}
-            footer={personsCounter}
-            disableFilledQuestionsCounter
-            locationPolygonGeoJson={tallyDetails.location.st_asgeojson}
-            onValuesChange={handleValuesChange}
-            onGeometriesChange={handleGeometriesChange}
-            onFormItemGeometriesChange={handleFormItemGeometriesChange}
-            onSubmit={() => setOpenSaveDialog(true)}
-          />
-        : <div className="h-full overflow-auto">
-            {header}
-            {personsCounter}
-          </div>
-        }
+      <div className="flex min-h-0 flex-1 flex-col">
+        {header}
+        {formSubmission && (
+          <CTabs
+            value={selectedTab}
+            onChange={(_, value: "form" | "tally") => setSelectedTab(value)}
+            aria-label="Seção da contagem"
+          >
+            <Tab value="form" label="Formulário" />
+            <Tab value="tally" label="Contagem" />
+          </CTabs>
+        )}
+
+        <div className="min-h-0 flex-1">
+          {formSubmission ?
+            <>
+              <div
+                className={selectedTab === "form" ? "h-full min-h-0" : "hidden"}
+              >
+                <ResponseFormV2
+                  ref={responseFormRef}
+                  formSubmission={formSubmission}
+                  readOnly={readOnly}
+                  disableFilledQuestionsCounter
+                  locationPolygonGeoJson={tallyDetails.location.st_asgeojson}
+                  onValuesChange={handleValuesChange}
+                  onGeometriesChange={handleGeometriesChange}
+                  onFormItemGeometriesChange={handleFormItemGeometriesChange}
+                  onSubmit={() => setOpenSaveDialog(true)}
+                />
+              </div>
+              <div
+                className={
+                  selectedTab === "tally" ? "h-full overflow-auto" : "hidden"
+                }
+              >
+                {personsCounter}
+              </div>
+            </>
+          : <div className="h-full overflow-auto">{personsCounter}</div>}
+        </div>
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-2">
