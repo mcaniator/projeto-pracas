@@ -1,5 +1,4 @@
 import CCalculationChip from "@/components/ui/question/cCalculationChip";
-import CNotesChip from "@/components/ui/question/cNotesChip";
 import CQuestionCharacterTypeChip from "@/components/ui/question/cQuestionCharacterChip";
 import CQuestionGeometryChip from "@/components/ui/question/cQuestionGeometryChip";
 import CQuestionTypeChip from "@/components/ui/question/cQuestionTypeChip";
@@ -27,7 +26,6 @@ const ResponseFormQuestionDescriptors = ({
       <CQuestionCharacterTypeChip characterType={question.characterType} />
       <CQuestionGeometryChip geometryTypes={question.geometryTypes} />
       <CQuestionVisibilityChip isPublic={question.isPublic} />
-      <CNotesChip notes={question.notes} name={question.name} />
       <CCalculationChip
         name={question.name}
         expression={calculationExpression}

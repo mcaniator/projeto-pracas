@@ -10,10 +10,12 @@ import type {
   ResponseFormValuesChange,
 } from "@/components/ui/responseForm/responseFormV2";
 import type {
+  FormItemGeometry,
   FormValues,
   ResponseFormGeometry,
 } from "@/lib/types/formSubmission/responseFormTypes";
 import type { FormStructure } from "@/lib/types/forms/formStructure";
+import { FormItemUtils } from "@/lib/utils/formTreeUtils";
 import { Tab } from "@mui/material";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -35,6 +37,26 @@ const previewViewModes: { label: string; value: PreviewViewMode }[] = [
   { label: "Resultado", value: "result" },
 ];
 
+const addPreviewFormItemIds = (formStructure: FormStructure) => {
+  let nextPreviewFormItemId = -1;
+
+  return {
+    ...formStructure,
+    categories: formStructure.categories.map((category) => ({
+      ...category,
+      formItemId: category.formItemId ?? nextPreviewFormItemId--,
+      categoryChildren: category.categoryChildren.map((child) =>
+        FormItemUtils.isSubcategoryType(child) ?
+          {
+            ...child,
+            formItemId: child.formItemId ?? nextPreviewFormItemId--,
+          }
+        : child,
+      ),
+    })),
+  };
+};
+
 const FormPreviewDialog = ({
   open,
   onClose,
@@ -47,9 +69,13 @@ const FormPreviewDialog = ({
   const responseFormRef = useRef<ResponseFormV2Handle>(null);
   const [viewMode, setViewMode] = useState<PreviewViewMode>("form");
   const [showOnlyPublicQuestions, setShowOnlyPublicQuestions] = useState(false);
-  const formSubmission = useMemo(
-    () => buildFormPreviewSubmission({ formStructure }),
+  const previewFormStructure = useMemo(
+    () => addPreviewFormItemIds(formStructure),
     [formStructure],
+  );
+  const formSubmission = useMemo(
+    () => buildFormPreviewSubmission({ formStructure: previewFormStructure }),
+    [previewFormStructure],
   );
   const [previewValues, setPreviewValues] = useState<FormValues>(
     formSubmission.responsesFormValues,
@@ -57,14 +83,19 @@ const FormPreviewDialog = ({
   const [previewGeometries, setPreviewGeometries] = useState<
     ResponseFormGeometry[]
   >([]);
+  const [previewFormItemGeometries, setPreviewFormItemGeometries] = useState<
+    FormItemGeometry[]
+  >(formSubmission.formItemGeometries ?? []);
 
   useEffect(() => {
     responseFormRef.current?.reset({
       responsesFormValues: formSubmission.responsesFormValues,
       geometries: formSubmission.geometries,
+      formItemGeometries: formSubmission.formItemGeometries ?? [],
     });
     setPreviewValues(formSubmission.responsesFormValues);
     setPreviewGeometries([]);
+    setPreviewFormItemGeometries(formSubmission.formItemGeometries ?? []);
     setViewMode("form");
     setShowOnlyPublicQuestions(false);
   }, [formSubmission]);
@@ -116,6 +147,9 @@ const FormPreviewDialog = ({
             onGeometriesChange={(change) =>
               setPreviewGeometries(change.geometries)
             }
+            onFormItemGeometriesChange={({ formItemGeometries }) =>
+              setPreviewFormItemGeometries(formItemGeometries)
+            }
           />
         </div>
 
@@ -131,6 +165,7 @@ const FormPreviewDialog = ({
                 formStructure: formSubmission.formStructure,
                 responsesFormValues: previewValues,
                 geometries: previewGeometries,
+                formItemGeometries: previewFormItemGeometries,
               }}
               filterNonPublicQuestions={showOnlyPublicQuestions}
             />

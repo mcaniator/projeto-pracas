@@ -4,6 +4,7 @@ import type {
   GetFormSubmissionDataResult,
 } from "@/lib/serverFunctions/queries/formSubmission";
 import {
+  type FormItemGeometry,
   type FormValues,
   type ResponseGeometry,
   type ResponseQuestionValue,
@@ -20,6 +21,7 @@ export type FormSubmissionViewerData = {
     questionId: number;
     geometries: ResponseGeometry[];
   }[];
+  formItemGeometries?: FormItemGeometry[];
 };
 
 const getQuestionOptionTextMap = (
@@ -153,3 +155,18 @@ export const resolveFormSubmissionQuestionGeometries = (
   formSubmission.geometries.find(
     (geometry) => geometry.questionId === question.questionId,
   )?.geometries ?? [];
+
+export const resolveFormSubmissionItemGeometries = (
+  formSubmission: FormSubmissionViewerData,
+  formItemId: number | undefined,
+  itemType: FormItemGeometry["itemType"],
+): ResponseGeometry[] => {
+  if (formItemId === undefined) return [];
+
+  return (
+    formSubmission.formItemGeometries?.find(
+      (geometry) =>
+        geometry.formItemId === formItemId && geometry.itemType === itemType,
+    )?.geometries ?? []
+  );
+};

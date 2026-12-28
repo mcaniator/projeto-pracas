@@ -1,6 +1,7 @@
 import { dexieDb } from "@/lib/dexie/dexie";
 import type { TallySubmitData } from "@/lib/serverFunctions/mutations/tally";
 import type {
+  FormItemGeometry,
   ResponseFormGeometry,
   SerializedFormValues,
 } from "@/lib/types/formSubmission/responseFormTypes";
@@ -17,6 +18,7 @@ export type TallyDraft = {
   endDate: Date | null;
   responseFormValues?: SerializedFormValues;
   geometries?: ResponseFormGeometry[];
+  formItemGeometries?: FormItemGeometry[];
   personObservations: TallySubmitData["personObservations"];
 };
 

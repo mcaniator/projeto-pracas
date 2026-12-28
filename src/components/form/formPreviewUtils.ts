@@ -103,5 +103,6 @@ export const buildFormPreviewSubmission = ({
     driveFolderUrl: null,
     responsesFormValues,
     geometries: [],
+    formItemGeometries: [],
   };
 };

@@ -8,6 +8,7 @@ import { useFormDriveFolderDraft } from "@/lib/hooks/useFormDriveFolderDraft";
 import type { SaveBehavioralMapResponse } from "@/lib/serverFunctions/mutations/behavioralMapSubmission";
 import type { FetchBehavioralMapDetailsResponse } from "@/lib/serverFunctions/queries/behavioralMap";
 import type {
+  FormItemGeometry,
   ResponseFormGeometry,
   SerializedFormValues,
 } from "@/lib/types/formSubmission/responseFormTypes";
@@ -47,8 +48,8 @@ const keepLinksToExistingGeometries = (
       geometries.map(({ localId }) => localId),
     ),
   );
-  const remainingLinks = links.filter(
-    ({ responseGeometryLocalId }) => geometryIds.has(responseGeometryLocalId),
+  const remainingLinks = links.filter(({ responseGeometryLocalId }) =>
+    geometryIds.has(responseGeometryLocalId),
   );
   return remainingLinks.length === links.length ? links : remainingLinks;
 };
@@ -159,27 +160,24 @@ const BehavioralMapClient = ({
   const [selectedGroupTargetLocalIds, setSelectedGroupTargetLocalIds] =
     useState<string[]>([]);
   const [linkDescription, setLinkDescription] = useState("");
-  const [
-    selectedLinkSourceLocalId,
-    setSelectedLinkSourceLocalId,
-  ] = useState<string | null>(null);
-  const [
-    selectedLinkTargetLocalIds,
-    setSelectedLinkTargetLocalIds,
-  ] = useState<string[]>([]);
+  const [selectedLinkSourceLocalId, setSelectedLinkSourceLocalId] = useState<
+    string | null
+  >(null);
+  const [selectedLinkTargetLocalIds, setSelectedLinkTargetLocalIds] = useState<
+    string[]
+  >([]);
   const [selectedGeometryTargetLocalIds, setSelectedGeometryTargetLocalIds] =
     useState<string[]>([]);
-  const [isSelfLinkSelected, setIsSelfLinkSelected] =
-    useState(false);
+  const [isSelfLinkSelected, setIsSelfLinkSelected] = useState(false);
 
   const [pendingPosition, setPendingPosition] =
     useState<BehavioralMapPendingPosition | null>(null);
   const [footerState, setFooterState] = useState<BehavioralMapFooterState>(
     BehavioralMapFooterState.IDLE,
   );
-  const [selectedLinkLocalId, setSelectedLinkLocalId] = useState<
-    string | null
-  >(null);
+  const [selectedLinkLocalId, setSelectedLinkLocalId] = useState<string | null>(
+    null,
+  );
   const [selectedGroupLocalId, setSelectedGroupLocalId] = useState<
     string | null
   >(null);
@@ -193,6 +191,9 @@ const BehavioralMapClient = ({
   const [geometries, setGeometries] = useState<ResponseFormGeometry[]>(
     () => formSubmission?.geometries ?? [],
   );
+  const [formItemGeometries, setFormItemGeometries] = useState<
+    FormItemGeometry[]
+  >(() => formSubmission?.formItemGeometries ?? []);
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const responseFormRef = useRef<ResponseFormV2Handle>(null);
 
@@ -203,6 +204,7 @@ const BehavioralMapClient = ({
       endDate: endDate?.toDate() ?? null,
       responseFormValues: serializedFormValues,
       geometries,
+      formItemGeometries,
       observations,
       groups: behavioralMapGroups,
       observationLinks,
@@ -211,6 +213,7 @@ const BehavioralMapClient = ({
     [
       behavioralMapGroups,
       endDate,
+      formItemGeometries,
       geometries,
       isFinalized,
       observationLinks,
@@ -220,21 +223,28 @@ const BehavioralMapClient = ({
       startDate,
     ],
   );
-  const restoreDraftValues = useCallback((values: BehavioralMapDraftValues) => {
-    responseFormRef.current?.reset({
-      responsesFormValues: values.responseFormValues,
-      geometries: values.geometries,
-    });
-    setIsFinalized(values.isFinalized);
-    setStartDate(dayjs(values.startDate));
-    setEndDate(values.endDate ? dayjs(values.endDate) : null);
-    setSerializedFormValues(values.responseFormValues);
-    setGeometries(values.geometries);
-    setObservations(values.observations);
-    setBehavioralMapGroups(values.groups);
-    setObservationLinks(values.observationLinks);
-    setResponseGeometryLinks(values.responseGeometryLinks);
-  }, []);
+  const restoreDraftValues = useCallback(
+    (values: BehavioralMapDraftValues) => {
+      const restoredFormItemGeometries =
+        values.formItemGeometries ?? formSubmission?.formItemGeometries ?? [];
+      responseFormRef.current?.reset({
+        responsesFormValues: values.responseFormValues,
+        geometries: values.geometries,
+        formItemGeometries: restoredFormItemGeometries,
+      });
+      setIsFinalized(values.isFinalized);
+      setStartDate(dayjs(values.startDate));
+      setEndDate(values.endDate ? dayjs(values.endDate) : null);
+      setSerializedFormValues(values.responseFormValues);
+      setGeometries(values.geometries);
+      setFormItemGeometries(restoredFormItemGeometries);
+      setObservations(values.observations);
+      setBehavioralMapGroups(values.groups);
+      setObservationLinks(values.observationLinks);
+      setResponseGeometryLinks(values.responseGeometryLinks);
+    },
+    [formSubmission?.formItemGeometries],
+  );
   const {
     isDraftLoaded,
     draftUpdatedAt,
@@ -375,7 +385,7 @@ const BehavioralMapClient = ({
       setSelectedObservationLocalId(localId);
       setFooterState(BehavioralMapFooterState.OBSERVATION_SELECTED);
     },
-    [footerState, selectedLinkSourceLocalId, selectedObservationLocalId],
+    [footerState, selectedLinkSourceLocalId, observations],
   );
 
   const handleCloseSelectedObservation = useCallback(() => {
@@ -522,13 +532,16 @@ const BehavioralMapClient = ({
     [behavioralMapGroups, selectedGroupLocalId],
   );
 
-  const handleGroupClick = useCallback((localId: string) => {
-    if (footerState === BehavioralMapFooterState.ADDING_LINK) return;
-    setSelectedObservationLocalId(null);
-    setSelectedLinkLocalId(null);
-    setSelectedGroupLocalId(localId);
-    setFooterState(BehavioralMapFooterState.EDITING_GROUP);
-  }, [footerState]);
+  const handleGroupClick = useCallback(
+    (localId: string) => {
+      if (footerState === BehavioralMapFooterState.ADDING_LINK) return;
+      setSelectedObservationLocalId(null);
+      setSelectedLinkLocalId(null);
+      setSelectedGroupLocalId(localId);
+      setFooterState(BehavioralMapFooterState.EDITING_GROUP);
+    },
+    [footerState],
+  );
 
   const handleGroupLabelEdit = useCallback(
     (label: string) => {
@@ -568,18 +581,21 @@ const BehavioralMapClient = ({
     setFooterState(BehavioralMapFooterState.IDLE);
   }, [selectedGroupLocalId]);
 
-  const handleLinkClick = useCallback((localId: string) => {
-    if (footerState === BehavioralMapFooterState.ADDING_LINK) return;
-    setSelectedObservationLocalId(null);
-    setSelectedGroupLocalId(null);
-    setSelectedLinkLocalId(localId);
-    setFooterState(BehavioralMapFooterState.EDITING_LINK);
-  }, [footerState]);
+  const handleLinkClick = useCallback(
+    (localId: string) => {
+      if (footerState === BehavioralMapFooterState.ADDING_LINK) return;
+      setSelectedObservationLocalId(null);
+      setSelectedGroupLocalId(null);
+      setSelectedLinkLocalId(localId);
+      setFooterState(BehavioralMapFooterState.EDITING_LINK);
+    },
+    [footerState],
+  );
 
   const handleLinkDescriptionEdit = useCallback(
     (description: string) => {
       if (!selectedLink) return;
-      const updateDescription = <T extends BehavioralMapLink,>(link: T) =>
+      const updateDescription = <T extends BehavioralMapLink>(link: T) =>
         link.localId === selectedLink.localId ? { ...link, description } : link;
       if (selectedLink.responseGeometryLocalId !== undefined) {
         setResponseGeometryLinks((current) => current.map(updateDescription));
@@ -625,12 +641,15 @@ const BehavioralMapClient = ({
     (
       updatedSerializedFormValues: SerializedFormValues,
       updatedGeometries: ResponseFormGeometry[],
+      updatedFormItemGeometries: FormItemGeometry[],
     ) => {
       scheduleDraftSave({
         ...draftValues,
         responseFormValues: updatedSerializedFormValues,
         geometries: updatedGeometries,
-        responseGeometryLinks: updatedGeometries === draftValues.geometries ?
+        formItemGeometries: updatedFormItemGeometries,
+        responseGeometryLinks:
+          updatedGeometries === draftValues.geometries ?
             draftValues.responseGeometryLinks
           : keepLinksToExistingGeometries(
               draftValues.responseGeometryLinks,
@@ -645,9 +664,11 @@ const BehavioralMapClient = ({
     (
       updatedSerializedFormValues: SerializedFormValues,
       updatedGeometries: ResponseFormGeometry[],
+      updatedFormItemGeometries: FormItemGeometry[],
     ) => {
       setSerializedFormValues(updatedSerializedFormValues);
       setGeometries(updatedGeometries);
+      setFormItemGeometries(updatedFormItemGeometries);
       setResponseGeometryLinks((current) =>
         keepLinksToExistingGeometries(current, updatedGeometries),
       );
@@ -679,6 +700,7 @@ const BehavioralMapClient = ({
       <BehavioralMapMap
         details={behavioralMapDetails}
         formGeometries={formSubmission ? geometries : undefined}
+        formItemGeometries={formSubmission ? formItemGeometries : undefined}
         groups={groups}
         observations={observations}
         observationLinks={observationLinks}
@@ -697,8 +719,10 @@ const BehavioralMapClient = ({
         onMapClick={handleMapClick}
         onObservationClick={handleObservationClick}
         onFormGeometryClick={
-          footerState === BehavioralMapFooterState.ADDING_LINK &&
-          selectedLinkSourceLocalId ?
+          (
+            footerState === BehavioralMapFooterState.ADDING_LINK &&
+            selectedLinkSourceLocalId
+          ) ?
             handleFormGeometryClick
           : undefined
         }
@@ -791,6 +815,7 @@ const BehavioralMapClient = ({
           locationPolygonGeoJson={behavioralMapDetails.location.st_asgeojson}
           serializedFormValues={serializedFormValues}
           geometries={geometries}
+          formItemGeometries={formItemGeometries}
           onDraftChange={handleFormDraftChange}
           onClose={handleFormDialogClose}
         />
@@ -805,6 +830,7 @@ const BehavioralMapClient = ({
               driveFolderUrl: hasDriveDraft ? driveFolderUrl : undefined,
               responses: serializedFormValues,
               geometries,
+              formItemGeometries,
             }
           : undefined
         }

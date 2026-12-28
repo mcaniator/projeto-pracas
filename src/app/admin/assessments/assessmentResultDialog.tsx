@@ -72,6 +72,8 @@ const AssessmentResultDialog = ({
             responsesFormValues:
               assessmentDetails.formSubmission.responsesFormValues,
             geometries: assessmentDetails.formSubmission.geometries,
+            formItemGeometries:
+              assessmentDetails.formSubmission.formItemGeometries,
           }}
           locationPolygonGeoJson={assessmentDetails.location.st_asgeojson}
         />

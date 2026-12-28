@@ -18,6 +18,7 @@ import CChip from "@/components/ui/cChip";
 import CDateTimePicker from "@/components/ui/cDateTimePicker";
 import CHelpChip from "@/components/ui/cHelpChip";
 import ResponseFormV2, {
+  type ResponseFormFormItemGeometriesChange,
   type ResponseFormGeometriesChange,
   type ResponseFormV2Handle,
   type ResponseFormValuesChange,
@@ -110,6 +111,7 @@ const AssessmentClient = ({
 
   const savedUpdatedAtRef = useRef(assessmentDetails.updatedAt);
   const geometriesRef = useRef(formSubmission.geometries);
+  const formItemGeometriesRef = useRef(formSubmission.formItemGeometries ?? []);
   const serializedFormValuesRef = useRef<SerializedFormValues>(
     formSubmission.responsesFormValues,
   );
@@ -130,6 +132,7 @@ const AssessmentClient = ({
         formSubmission: { driveFolderUrl: url },
         responseFormValues: serializedFormValuesRef.current,
         geometries: geometriesRef.current,
+        formItemGeometries: formItemGeometriesRef.current,
       };
       await saveAssessmentResponsesDraft(draft);
       setPendingSave(true);
@@ -188,11 +191,27 @@ const AssessmentClient = ({
     [scheduleDraftSave],
   );
 
+  const handleFormItemGeometriesChange = useCallback(
+    ({ formItemGeometries, source }: ResponseFormFormItemGeometriesChange) => {
+      formItemGeometriesRef.current = formItemGeometries;
+      if (source === "user") {
+        isDirtyRef.current = true;
+        scheduleDraftSave();
+      }
+    },
+    [scheduleDraftSave],
+  );
+
   const applyDraftAssessmentValues = useCallback(
     (assessmentDraft: AssessmentDraft) => {
+      const draftFormItemGeometries =
+        assessmentDraft.formItemGeometries ??
+        formSubmission.formItemGeometries ??
+        [];
       responseFormRef.current?.reset({
         responsesFormValues: assessmentDraft.responseFormValues,
         geometries: assessmentDraft.geometries,
+        formItemGeometries: draftFormItemGeometries,
       });
       serializedFormValuesRef.current = assessmentDraft.responseFormValues;
       setIsFinalized(assessmentDraft.isFinalized);
@@ -210,11 +229,12 @@ const AssessmentClient = ({
       driveFolderUrlRef.current = draftFolderUrl;
       setDriveFolderUrl(draftFolderUrl);
       geometriesRef.current = assessmentDraft.geometries;
+      formItemGeometriesRef.current = draftFormItemGeometries;
       isDirtyRef.current = false;
       setPendingDraftAssessmentChoice(undefined);
       setPendingSave(true);
     },
-    [formSubmission.driveFolderUrl],
+    [formSubmission.driveFolderUrl, formSubmission.formItemGeometries],
   );
 
   const applySavedAssessmentValues = useCallback(() => {
@@ -223,6 +243,7 @@ const AssessmentClient = ({
       responseFormRef.current?.reset({
         responsesFormValues: formSubmission.responsesFormValues,
         geometries: formSubmission.geometries,
+        formItemGeometries: formSubmission.formItemGeometries ?? [],
       });
       serializedFormValuesRef.current = formSubmission.responsesFormValues;
       setIsFinalized(assessmentDetails.isFinalized);
@@ -235,6 +256,7 @@ const AssessmentClient = ({
       driveFolderUrlRef.current = formSubmission.driveFolderUrl;
       setDriveFolderUrl(formSubmission.driveFolderUrl);
       geometriesRef.current = formSubmission.geometries;
+      formItemGeometriesRef.current = formSubmission.formItemGeometries ?? [];
       isDirtyRef.current = false;
       setPendingDraftAssessmentChoice(undefined);
       try {
@@ -259,6 +281,7 @@ const AssessmentClient = ({
     enqueueSnackbar,
     formSubmission.driveFolderUrl,
     formSubmission.geometries,
+    formSubmission.formItemGeometries,
     formSubmission.responsesFormValues,
     setLoadingOverlay,
   ]);
@@ -275,12 +298,16 @@ const AssessmentClient = ({
       const importedData = assessmentImportDataSchema.parse(
         JSON.parse(await manifestFile.async("string")),
       );
+      const importedFormItemGeometries =
+        importedData.formItemGeometries ?? formItemGeometriesRef.current;
       responseFormRef.current?.reset({
         responsesFormValues: importedData.responses,
         geometries: importedData.geometries,
+        formItemGeometries: importedFormItemGeometries,
       });
       serializedFormValuesRef.current = importedData.responses;
       geometriesRef.current = importedData.geometries;
+      formItemGeometriesRef.current = importedFormItemGeometries;
       setStartDate(dayjs(importedData.startDate));
       setEndDate(
         importedData.endDate && dayjs(importedData.endDate).isValid() ?
@@ -461,6 +488,7 @@ const AssessmentClient = ({
           locationPolygonGeoJson={locationPolygonGeoJson}
           onValuesChange={handleValuesChange}
           onGeometriesChange={handleGeometriesChange}
+          onFormItemGeometriesChange={handleFormItemGeometriesChange}
           onSubmit={() => {
             setOpenSaveDialog(true);
           }}
@@ -496,6 +524,7 @@ const AssessmentClient = ({
         open={openSaveDialog}
         serializedFormValues={serializedFormValuesRef.current}
         geometries={geometriesRef.current}
+        formItemGeometries={formItemGeometriesRef.current}
         endDate={endDate}
         isFinalized={isFinalized}
         startDate={startDate}

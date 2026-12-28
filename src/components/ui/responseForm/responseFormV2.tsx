@@ -7,6 +7,7 @@ import DriveFolderUrlDialog from "@/components/ui/responseForm/driveFolderUrlDia
 import FilledQuestionsCounter from "@/components/ui/responseForm/filledQuestionsCounter";
 import ResponseFormCategory from "@/components/ui/responseForm/responseFormCategory";
 import ResponseFormDriveControls from "@/components/ui/responseForm/responseFormDriveControls";
+import ResponseFormFormItemGeometryControls from "@/components/ui/responseForm/responseFormFormItemGeometryControls";
 import ResponseFormGeometryControls from "@/components/ui/responseForm/responseFormGeometryControls";
 import ResponseFormQuestionCard from "@/components/ui/responseForm/responseFormQuestionCard";
 import ResponseFormSubcategory from "@/components/ui/responseForm/responseFormSubcategory";
@@ -22,6 +23,7 @@ import type {
   GetFormSubmissionDataResult,
 } from "@/lib/serverFunctions/queries/formSubmission";
 import {
+  type FormItemGeometry,
   type FormValues,
   type ResponseFormGeometry,
   type ResponseGeometry,
@@ -59,10 +61,17 @@ export type ResponseFormGeometriesChange = {
   source: ResponseFormChangeSource;
 };
 
+export type ResponseFormFormItemGeometriesChange = {
+  formItemGeometries: FormItemGeometry[];
+  source: ResponseFormChangeSource;
+};
+
 export type ResponseFormResetData = Pick<
   GetFormSubmissionDataResult,
   "responsesFormValues" | "geometries"
->;
+> & {
+  formItemGeometries?: FormItemGeometry[];
+};
 
 export type ResponseFormV2Handle = {
   reset: (data: ResponseFormResetData) => void;
@@ -85,6 +94,9 @@ type ResponseFormV2Props = {
   locationPolygonGeoJson?: string | null;
   onValuesChange?: (change: ResponseFormValuesChange) => void;
   onGeometriesChange?: (change: ResponseFormGeometriesChange) => void;
+  onFormItemGeometriesChange?: (
+    change: ResponseFormFormItemGeometriesChange,
+  ) => void;
   onSubmit?: (values: FormValues) => void;
 };
 
@@ -153,6 +165,7 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
       locationPolygonGeoJson = null,
       onValuesChange,
       onGeometriesChange,
+      onFormItemGeometriesChange,
       onSubmit,
     },
     ref,
@@ -262,6 +275,9 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
     const [geometries, setGeometries] = useState<ResponseFormGeometry[]>(
       () => formSubmission.geometries,
     );
+    const [formItemGeometries, setFormItemGeometries] = useState<
+      FormItemGeometry[]
+    >(() => formSubmission.formItemGeometries ?? []);
     const [expandedCategoryIds, setExpandedCategoryIds] = useState(
       () => new Set(categories.map((category) => category.categoryId)),
     );
@@ -323,12 +339,17 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
       (data: ResponseFormResetData) => {
         resetSerializedValues(data.responsesFormValues);
         setGeometries(data.geometries);
+        setFormItemGeometries(data.formItemGeometries ?? []);
         onGeometriesChange?.({
           geometries: data.geometries,
           source: "reset",
         });
+        onFormItemGeometriesChange?.({
+          formItemGeometries: data.formItemGeometries ?? [],
+          source: "reset",
+        });
       },
-      [onGeometriesChange, resetSerializedValues],
+      [onGeometriesChange, onFormItemGeometriesChange, resetSerializedValues],
     );
 
     const setAttachmentFolderLinks = (links: Record<number, string>) => {
@@ -447,6 +468,28 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
         source: "user",
       });
     };
+    const handleFormItemGeometryChange = (
+      formItemId: number,
+      itemType: "CATEGORY" | "SUBCATEGORY",
+      targetGeometries: ResponseGeometry[],
+    ) => {
+      const next =
+        formItemGeometries.some((item) => item.formItemId === formItemId) ?
+          formItemGeometries.map((item) =>
+            item.formItemId === formItemId ?
+              { formItemId, itemType, geometries: targetGeometries }
+            : item,
+          )
+        : [
+            ...formItemGeometries,
+            { formItemId, itemType, geometries: targetGeometries },
+          ];
+      setFormItemGeometries(next);
+      onFormItemGeometriesChange?.({
+        formItemGeometries: next,
+        source: "user",
+      });
+    };
     return (
       <>
         <form
@@ -502,6 +545,8 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
                     geometries={geometries}
                     questionsForMention={questionsForMention}
                     readOnly={readOnly}
+                    formItemGeometries={formItemGeometries}
+                    onFormItemGeometryChange={handleFormItemGeometryChange}
                     expanded={expandedCategoryIds.has(category.categoryId)}
                     onExpandedChange={handleCategoryExpandedChange}
                     expandedSubcategoryIds={expandedSubcategoryIds}
@@ -564,6 +609,12 @@ type CalculationByQuestionId = Map<number, FormSubmissionCalculations[number]>;
 type SharedQuestionProps = {
   calculationByQuestionId: CalculationByQuestionId;
   geometries: ResponseFormGeometry[];
+  formItemGeometries?: FormItemGeometry[];
+  onFormItemGeometryChange?: (
+    formItemId: number,
+    itemType: "CATEGORY" | "SUBCATEGORY",
+    geometries: ResponseGeometry[],
+  ) => void;
   questionsForMention: SimpleMention[];
   locationPolygonGeoJson: string | null;
   onResponseGeometryChange: (params: ResponseFormGeometry) => void;
@@ -576,6 +627,8 @@ const Category = ({
   category,
   calculationByQuestionId,
   geometries,
+  formItemGeometries,
+  onFormItemGeometryChange,
   questionsForMention,
   locationPolygonGeoJson,
   onResponseGeometryChange,
@@ -599,6 +652,22 @@ const Category = ({
   <ResponseFormCategory
     category={category}
     expanded={expanded}
+    actions={
+      category.allowGeometryAssociation && category.formItemId !== undefined ?
+        <div className="flex items-center">
+          <ResponseFormFormItemGeometryControls
+            formItemId={category.formItemId}
+            itemType="CATEGORY"
+            targetName={category.name}
+            geometries={formItemGeometries ?? []}
+            locationPolygonGeoJson={locationPolygonGeoJson}
+            finalized={readOnly}
+            geometryTypes={category.geometryTypes}
+            onGeometriesChange={onFormItemGeometryChange ?? (() => undefined)}
+          />
+        </div>
+      : undefined
+    }
     onExpandedChange={(nextExpanded) =>
       onExpandedChange(category.categoryId, nextExpanded)
     }
@@ -611,6 +680,8 @@ const Category = ({
             {...{
               calculationByQuestionId,
               geometries,
+              formItemGeometries,
+              onFormItemGeometryChange,
               questionsForMention,
               locationPolygonGeoJson,
               onResponseGeometryChange,
@@ -654,6 +725,27 @@ const Subcategory = ({
   <ResponseFormSubcategory
     subcategory={subcategory}
     expanded={expanded}
+    actions={
+      (
+        subcategory.allowGeometryAssociation &&
+        subcategory.formItemId !== undefined
+      ) ?
+        <div className="flex items-center">
+          <ResponseFormFormItemGeometryControls
+            formItemId={subcategory.formItemId}
+            itemType="SUBCATEGORY"
+            targetName={subcategory.name}
+            geometries={sharedProps.formItemGeometries ?? []}
+            locationPolygonGeoJson={sharedProps.locationPolygonGeoJson}
+            finalized={sharedProps.readOnly}
+            geometryTypes={subcategory.geometryTypes}
+            onGeometriesChange={
+              sharedProps.onFormItemGeometryChange ?? (() => undefined)
+            }
+          />
+        </div>
+      : undefined
+    }
     onExpandedChange={(nextExpanded) =>
       onExpandedChange(subcategory.subcategoryId, nextExpanded)
     }

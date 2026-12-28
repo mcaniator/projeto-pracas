@@ -1,19 +1,26 @@
 import CAccordion from "@/components/ui/accordion/CAccordion";
 import CAccordionDetails from "@/components/ui/accordion/CAccordionDetails";
 import CAccordionSummary from "@/components/ui/accordion/CAccordionSummary";
+import CIconChip from "@/components/ui/cIconChip";
 import CNotesChip from "@/components/ui/question/cNotesChip";
 import type { FormSubmissionCategoryItem } from "@/lib/serverFunctions/queries/formSubmission";
+import { IconMap } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 
 const ResponseFormCategory = ({
   category,
   expanded,
   onExpandedChange,
+  actions,
   children,
 }: {
-  category: Pick<FormSubmissionCategoryItem, "name" | "notes">;
+  category: Pick<
+    FormSubmissionCategoryItem,
+    "name" | "notes" | "allowGeometryAssociation"
+  >;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
+  actions?: ReactNode;
   children: ReactNode;
 }) => {
   return (
@@ -30,10 +37,20 @@ const ResponseFormCategory = ({
         <div className="flex flex-row items-center gap-1">
           <CNotesChip notes={category.notes} />
           {category.name}
+          {category.allowGeometryAssociation && (
+            <CIconChip
+              icon={<IconMap size={18} />}
+              tooltip="Permite associar geometria no preenchimento"
+              size={28}
+            />
+          )}
         </div>
       </CAccordionSummary>
       <CAccordionDetails>
-        <div className="flex flex-col gap-3">{children}</div>
+        <div className="flex flex-col gap-3">
+          {actions}
+          {children}
+        </div>
       </CAccordionDetails>
     </CAccordion>
   );

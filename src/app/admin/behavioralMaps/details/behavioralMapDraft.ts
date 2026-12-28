@@ -1,5 +1,6 @@
 import { dexieDb } from "@/lib/dexie/dexie";
 import type {
+  FormItemGeometry,
   ResponseFormGeometry,
   SerializedFormValues,
 } from "@/lib/types/formSubmission/responseFormTypes";
@@ -18,6 +19,7 @@ export type BehavioralMapDraftValues = {
   endDate: Date | null;
   responseFormValues: SerializedFormValues;
   geometries: ResponseFormGeometry[];
+  formItemGeometries?: FormItemGeometry[];
   observations: BehavioralMapObservation[];
   groups: BehavioralMapGroup[];
   observationLinks: BehavioralMapObservationLink[];

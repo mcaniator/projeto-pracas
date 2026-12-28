@@ -2,7 +2,9 @@ import CIconChip from "@/components/ui/cIconChip";
 import CDynamicIcon from "@/components/ui/dynamicIcon/cDynamicIcon";
 import type { FormSubmissionQuestionItem } from "@/lib/serverFunctions/queries/formSubmission";
 import { Box, Chip } from "@mui/material";
-import { IconExternalLink, IconMap } from "@tabler/icons-react";
+import { IconExternalLink } from "@tabler/icons-react";
+
+import GeometryIndicator from "./geometryIndicator";
 
 export type QuestionIconGeometryProps = {
   hasGeometries?: boolean;
@@ -30,19 +32,12 @@ const QuestionIcon = ({
 } & QuestionIconGeometryProps) => {
   return (
     <div className="inline-flex items-start">
-      {hasGeometries && (
-        <Chip
-          aria-label={`Visualizar geometrias de ${question.name}`}
-          label={<IconMap size={12} />}
-          size="small"
-          color="warning"
-          onClick={(event) => {
-            event.stopPropagation();
-            onMapChipClick?.();
-          }}
-          sx={{ ...actionChipSx, marginRight: "-6px" }}
-        />
-      )}
+      <GeometryIndicator
+        title={question.name}
+        hasGeometries={hasGeometries}
+        onMapChipClick={onMapChipClick}
+        overlay
+      />
       <Box sx={{ marginLeft: hasGeometries ? "0px" : "18px" }}>
         <CIconChip
           icon={<CDynamicIcon iconKey={question.iconKey} />}

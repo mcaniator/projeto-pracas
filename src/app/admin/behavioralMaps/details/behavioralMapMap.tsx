@@ -4,7 +4,10 @@ import CButton from "@/components/ui/cButton";
 import CToggleButtonGroup from "@/components/ui/cToggleButtonGroup";
 import CDialog from "@/components/ui/dialog/cDialog";
 import type { FetchBehavioralMapDetailsResponse } from "@/lib/serverFunctions/queries/behavioralMap";
-import type { ResponseFormGeometry } from "@/lib/types/formSubmission/responseFormTypes";
+import type {
+  FormItemGeometry,
+  ResponseFormGeometry,
+} from "@/lib/types/formSubmission/responseFormTypes";
 import {
   IconFileSymlink,
   IconFileText,
@@ -18,7 +21,9 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
 import BehavioralMapFormGeometryLayer, {
+  BehavioralMapFormItemGeometryLayer,
   getBehavioralMapFormGeometryFeatures,
+  getBehavioralMapFormItemGeometryFeatures,
 } from "./behavioralMapFormGeometryLayer";
 import BehavioralMapMapFilterBox from "./behavioralMapMapFilterBox";
 import BehavioralMapMapLayer from "./behavioralMapMapLayer";
@@ -50,6 +55,7 @@ type ProtocolGroups =
 const BehavioralMapMap = ({
   details,
   formGeometries,
+  formItemGeometries,
   groups,
   observations,
   observationLinks,
@@ -71,6 +77,7 @@ const BehavioralMapMap = ({
 }: {
   details: BehavioralMapDetails;
   formGeometries?: ResponseFormGeometry[];
+  formItemGeometries?: FormItemGeometry[];
   groups: ProtocolGroups;
   observations: BehavioralMapObservation[];
   observationLinks: BehavioralMapObservationLink[];
@@ -114,6 +121,14 @@ const BehavioralMapMap = ({
       formCategories ?? [],
     ),
     [formCategories, formGeometries],
+  );
+  const formItemGeometryFeatures = useMemo(
+    () =>
+      getBehavioralMapFormItemGeometryFeatures(
+        formItemGeometries ?? [],
+        formCategories ?? [],
+      ),
+    [formCategories, formItemGeometries],
   );
   const formGeometryPositionsById = useMemo(() => {
     const positions = new Map<string, BehavioralMapPosition>();
@@ -326,12 +341,19 @@ const BehavioralMapMap = ({
     <div className="relative h-2/3 min-h-0" aria-label="Mapa comportamental">
       <MapProvider>
         {formGeometries && formCategories && (
-          <BehavioralMapFormGeometryLayer
-            geometryFeatures={formGeometryFeatures}
-            selectedGeometryLocalIds={selectedGeometryLocalIds}
-            visible={visibleLayers.includes("formGeometries")}
-            labelsVisible={visibleLabels.includes("formGeometries")}
-          />
+          <>
+            <BehavioralMapFormGeometryLayer
+              geometryFeatures={formGeometryFeatures}
+              selectedGeometryLocalIds={selectedGeometryLocalIds}
+              visible={visibleLayers.includes("formGeometries")}
+              labelsVisible={visibleLabels.includes("formGeometries")}
+            />
+            <BehavioralMapFormItemGeometryLayer
+              geometryFeatures={formItemGeometryFeatures}
+              visible={visibleLayers.includes("formGeometries")}
+              labelsVisible={visibleLabels.includes("formGeometries")}
+            />
+          </>
         )}
         <BehavioralMapMapLayer
           details={details}

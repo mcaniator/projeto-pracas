@@ -8,6 +8,7 @@ import CChip from "@/components/ui/cChip";
 import CDateTimePicker from "@/components/ui/cDateTimePicker";
 import CHelpChip from "@/components/ui/cHelpChip";
 import ResponseFormV2, {
+  type ResponseFormFormItemGeometriesChange,
   type ResponseFormGeometriesChange,
   type ResponseFormV2Handle,
   type ResponseFormValuesChange,
@@ -18,6 +19,7 @@ import { useFormDriveFolderDraft } from "@/lib/hooks/useFormDriveFolderDraft";
 import type { FormSubmissionData } from "@/lib/serverFunctions/mutations/formSubmission";
 import type { FetchTallyDetailsResponse } from "@/lib/serverFunctions/queries/tally";
 import type {
+  FormItemGeometry,
   ResponseFormGeometry,
   SerializedFormValues,
 } from "@/lib/types/formSubmission/responseFormTypes";
@@ -76,6 +78,9 @@ const TallyClient = ({
   );
   const geometriesRef = useRef<ResponseFormGeometry[] | undefined>(
     formSubmission?.geometries,
+  );
+  const formItemGeometriesRef = useRef<FormItemGeometry[]>(
+    formSubmission?.formItemGeometries ?? [],
   );
   const userCanEdit =
     tallyDetails.user.id === user.id ||
@@ -136,6 +141,7 @@ const TallyClient = ({
         endDate: endDate?.toDate() ?? null,
         responseFormValues: serializedFormValuesRef.current,
         geometries: geometriesRef.current,
+        formItemGeometries: formItemGeometriesRef.current,
         personObservations: serializedPersonObservations,
       };
 
@@ -171,9 +177,21 @@ const TallyClient = ({
     },
     [scheduleDraftSave],
   );
+  const handleFormItemGeometriesChange = useCallback(
+    ({ formItemGeometries, source }: ResponseFormFormItemGeometriesChange) => {
+      formItemGeometriesRef.current = formItemGeometries;
+      if (source === "user") {
+        isDirtyRef.current = true;
+        scheduleDraftSave();
+      }
+    },
+    [scheduleDraftSave],
+  );
 
   const applyDraftTallyValues = useCallback(
     (tallyDraft: TallyDraft) => {
+      const draftFormItemGeometries =
+        tallyDraft.formItemGeometries ?? formSubmission?.formItemGeometries ?? [];
       window.clearTimeout(draftSaveTimeoutRef.current);
       if (
         formSubmission &&
@@ -183,10 +201,12 @@ const TallyClient = ({
         responseFormRef.current?.reset({
           responsesFormValues: tallyDraft.responseFormValues,
           geometries: tallyDraft.geometries,
+          formItemGeometries: draftFormItemGeometries,
         });
       }
       serializedFormValuesRef.current = tallyDraft.responseFormValues;
       geometriesRef.current = tallyDraft.geometries;
+      formItemGeometriesRef.current = draftFormItemGeometries;
       const draftPersonObservations = createPersonObservationState(
         tallyDraft.personObservations,
       );
@@ -214,10 +234,12 @@ const TallyClient = ({
         responseFormRef.current?.reset({
           responsesFormValues: formSubmission.responsesFormValues,
           geometries: formSubmission.geometries,
+          formItemGeometries: formSubmission.formItemGeometries ?? [],
         });
       }
       serializedFormValuesRef.current = formSubmission?.responsesFormValues;
       geometriesRef.current = formSubmission?.geometries;
+      formItemGeometriesRef.current = formSubmission?.formItemGeometries ?? [];
       const savedPersonObservations = createPersonObservationState(
         tallySubmission.personObservations,
       );
@@ -439,6 +461,7 @@ const TallyClient = ({
             locationPolygonGeoJson={tallyDetails.location.st_asgeojson}
             onValuesChange={handleValuesChange}
             onGeometriesChange={handleGeometriesChange}
+            onFormItemGeometriesChange={handleFormItemGeometriesChange}
             onSubmit={() => setOpenSaveDialog(true)}
           />
         : <div className="h-full overflow-auto">
@@ -481,6 +504,7 @@ const TallyClient = ({
                 driveFolderDraft.hasDraft ? driveFolderDraft.url : undefined,
               responses: serializedFormValuesRef.current ?? {},
               geometries: geometriesRef.current ?? [],
+              formItemGeometries: formItemGeometriesRef.current,
             } satisfies FormSubmissionData)
           : undefined
         }

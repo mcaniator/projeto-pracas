@@ -62,7 +62,7 @@ const QuestionResponseRenderer = ({
         <FormSubmissionGeometryDialog
           open={openGeometryDialog}
           onClose={() => setOpenGeometryDialog(false)}
-          questionName={question.name}
+          title={question.name}
           geometries={geometries}
           locationPolygonGeoJson={locationPolygonGeoJson}
         />

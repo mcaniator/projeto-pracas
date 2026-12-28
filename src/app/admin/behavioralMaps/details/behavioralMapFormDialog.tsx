@@ -3,12 +3,14 @@
 import CDialog from "@/components/ui/dialog/cDialog";
 import ResponseFormV2, {
   type ResponseFormDriveFolder,
+  type ResponseFormFormItemGeometriesChange,
   type ResponseFormGeometriesChange,
   type ResponseFormV2Handle,
   type ResponseFormValuesChange,
 } from "@/components/ui/responseForm/responseFormV2";
 import type { GetFormSubmissionDataResult } from "@/lib/serverFunctions/queries/formSubmission";
 import type {
+  FormItemGeometry,
   ResponseFormGeometry,
   SerializedFormValues,
 } from "@/lib/types/formSubmission/responseFormTypes";
@@ -22,6 +24,7 @@ const BehavioralMapFormDialog = ({
   locationPolygonGeoJson,
   serializedFormValues,
   geometries,
+  formItemGeometries,
   onDraftChange,
   onClose,
 }: {
@@ -32,17 +35,21 @@ const BehavioralMapFormDialog = ({
   locationPolygonGeoJson: string | null;
   serializedFormValues: SerializedFormValues;
   geometries: ResponseFormGeometry[];
+  formItemGeometries: FormItemGeometry[];
   onDraftChange: (
     serializedFormValues: SerializedFormValues,
     geometries: ResponseFormGeometry[],
+    formItemGeometries: FormItemGeometry[],
   ) => void;
   onClose: (
     serializedFormValues: SerializedFormValues,
     geometries: ResponseFormGeometry[],
+    formItemGeometries: FormItemGeometry[],
   ) => void;
 }) => {
   const serializedFormValuesRef = useRef(serializedFormValues);
   const geometriesRef = useRef(geometries);
+  const formItemGeometriesRef = useRef(formItemGeometries);
   const hasChangesRef = useRef(false);
   const onDraftChangeRef = useRef(onDraftChange);
   useEffect(() => {
@@ -54,6 +61,7 @@ const BehavioralMapFormDialog = ({
     onDraftChangeRef.current(
       { ...serializedFormValuesRef.current },
       geometriesRef.current,
+      formItemGeometriesRef.current,
     );
   }, []);
 
@@ -62,8 +70,9 @@ const BehavioralMapFormDialog = ({
       ...formSubmission,
       responsesFormValues: serializedFormValues,
       geometries,
+      formItemGeometries,
     }),
-    [formSubmission, serializedFormValues, geometries],
+    [formSubmission, serializedFormValues, geometries, formItemGeometries],
   );
 
   const handleValuesChange = useCallback(
@@ -83,14 +92,28 @@ const BehavioralMapFormDialog = ({
     },
     [scheduleFormDraftSave],
   );
+  const handleFormItemGeometriesChange = useCallback(
+    ({
+      formItemGeometries: updatedFormItemGeometries,
+      source,
+    }: ResponseFormFormItemGeometriesChange) => {
+      formItemGeometriesRef.current = updatedFormItemGeometries;
+      if (source === "user") scheduleFormDraftSave();
+    },
+    [scheduleFormDraftSave],
+  );
   const handleClose = useCallback(() => {
     if (hasChangesRef.current) {
-      onClose({ ...serializedFormValuesRef.current }, geometriesRef.current);
+      onClose(
+        { ...serializedFormValuesRef.current },
+        geometriesRef.current,
+        formItemGeometriesRef.current,
+      );
       hasChangesRef.current = false;
     } else {
-      onClose(serializedFormValues, geometries);
+      onClose(serializedFormValues, geometries, formItemGeometries);
     }
-  }, [geometries, onClose, serializedFormValues]);
+  }, [formItemGeometries, geometries, onClose, serializedFormValues]);
 
   return (
     <CDialog
@@ -109,6 +132,7 @@ const BehavioralMapFormDialog = ({
         locationPolygonGeoJson={locationPolygonGeoJson}
         onValuesChange={handleValuesChange}
         onGeometriesChange={handleGeometriesChange}
+        onFormItemGeometriesChange={handleFormItemGeometriesChange}
       />
     </CDialog>
   );

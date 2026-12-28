@@ -14,19 +14,19 @@ const FormSubmissionGeometryDialog = ({
   locationPolygonGeoJson,
   onClose,
   open,
-  questionName,
+  title,
 }: {
   geometries: ResponseGeometry[];
   locationPolygonGeoJson: string | null;
   onClose: () => void;
   open: boolean;
-  questionName: string;
+  title: string;
 }) => (
   <CDialog
     fullScreen
     disableContentPadding
     disableDialogActions
-    title={questionName}
+    title={title}
     open={open}
     onClose={onClose}
   >

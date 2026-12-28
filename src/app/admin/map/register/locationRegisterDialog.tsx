@@ -19,6 +19,7 @@ import { FetchLocationsResponse } from "@/lib/serverFunctions/queries/location";
 import { FetchLocationCategoriesResponse } from "@/lib/serverFunctions/queries/locationCategory";
 import { FetchLocationTypesResponse } from "@/lib/serverFunctions/queries/locationType";
 import type {
+  FormItemGeometry,
   ResponseFormGeometry,
   SerializedFormValues,
 } from "@/lib/types/formSubmission/responseFormTypes";
@@ -139,6 +140,7 @@ const LocationRegisterDialog = ({
   );
   const serializedFormValuesRef = useRef<SerializedFormValues>({});
   const geometriesRef = useRef<ResponseFormGeometry[]>([]);
+  const formItemGeometriesRef = useRef<FormItemGeometry[]>([]);
 
   const [fetchFormStructure, isLoadingFormStructure] = useFetchFormStructure({
     callbacks: {
@@ -150,9 +152,14 @@ const LocationRegisterDialog = ({
         serializedFormValuesRef.current =
           previewSubmission?.responsesFormValues ?? {};
         geometriesRef.current = previewSubmission?.geometries ?? [];
+        formItemGeometriesRef.current =
+          previewSubmission?.formItemGeometries ?? [];
       },
       onError: () => {
         setFormSubmission(null);
+        serializedFormValuesRef.current = {};
+        geometriesRef.current = [];
+        formItemGeometriesRef.current = [];
       },
     },
   });
@@ -164,9 +171,14 @@ const LocationRegisterDialog = ({
           serializedFormValuesRef.current =
             response.data?.responsesFormValues ?? {};
           geometriesRef.current = response.data?.geometries ?? [];
+          formItemGeometriesRef.current =
+            response.data?.formItemGeometries ?? [];
         },
         onError: () => {
           setFormSubmission(null);
+          serializedFormValuesRef.current = {};
+          geometriesRef.current = [];
+          formItemGeometriesRef.current = [];
         },
       },
     });
@@ -176,6 +188,7 @@ const LocationRegisterDialog = ({
     setHasEditedImage(false);
     serializedFormValuesRef.current = {};
     geometriesRef.current = [];
+    formItemGeometriesRef.current = [];
     if (!location) {
       setParkData(defaultParkData);
       setStep(1);
@@ -292,6 +305,7 @@ const LocationRegisterDialog = ({
     setFormSubmission(null);
     serializedFormValuesRef.current = {};
     geometriesRef.current = [];
+    formItemGeometriesRef.current = [];
 
     if (step !== 4 || parkData.formId === null) {
       return;
@@ -372,6 +386,7 @@ const LocationRegisterDialog = ({
         driveFolderUrl: driveFolderDraft.url,
         responses: serializedFormValuesRef.current,
         geometries: geometriesRef.current,
+        formItemGeometries: formItemGeometriesRef.current,
       }),
     );
 
@@ -593,6 +608,9 @@ const LocationRegisterDialog = ({
                   }}
                   onGeometriesChange={({ geometries }) => {
                     geometriesRef.current = geometries;
+                  }}
+                  onFormItemGeometriesChange={({ formItemGeometries }) => {
+                    formItemGeometriesRef.current = formItemGeometries;
                   }}
                 />
               )}
