@@ -99,7 +99,7 @@ const CapacitorDataSync = () => {
       <CAdminHeader titleIcon={<IconWifiOff />} title="Uso offline" />
       <div className="flex h-full flex-col gap-1 overflow-auto">
         <p className="text-lg">
-          Prepare o aplicativo para realizar avaliações offline
+          Prepare o aplicativo para realizar avaliações físicas offline
         </p>
 
         {sqliteMetaData && (
@@ -141,7 +141,7 @@ const CapacitorDataSync = () => {
               <span className="font-semibold">Pendências a enviar:</span>
               <Chip
                 icon={<IconListCheck />}
-                label={`Avaliações: ${pendencies.assessments}`}
+                label={`Avaliações físicas: ${pendencies.assessments}`}
               />
             </div>
           </>

@@ -660,7 +660,7 @@ const fetchAdminSQLiteHasAssessments = async (_request: APIRequest) => {
     return {
       responseInfo: {
         statusCode: 500,
-        message: "Erro ao consultar avaliações offline!",
+        message: "Erro ao consultar avaliações físicas offline!",
       } as APIResponseInfo,
       data: null,
     };
@@ -675,7 +675,7 @@ const fetchAdminSQLiteAssessments = async (
     return {
       responseInfo: {
         statusCode: 400,
-        message: "Parâmetros inválidos para consultar avaliações!",
+        message: "Parâmetros inválidos para consultar avaliações físicas!",
       } as APIResponseInfo,
       data: {
         assessments: [],
@@ -792,7 +792,7 @@ const fetchAdminSQLiteAssessments = async (
     return {
       responseInfo: {
         statusCode: 500,
-        message: "Erro ao consultar avaliações!",
+        message: "Erro ao consultar avaliações físicas!",
       } as APIResponseInfo,
       data: {
         assessments: [],
@@ -1153,7 +1153,8 @@ const fetchAdminSQLiteAssessmentDraftsIds = async (_request: APIRequest) => {
     return {
       responseInfo: {
         statusCode: 500,
-        message: "Erro ao consultar rascunhos de avaliações no dispositivo!",
+        message:
+          "Erro ao consultar rascunhos de avaliações físicas no dispositivo!",
       } as APIResponseInfo,
       data: {
         assessmentIds: [],

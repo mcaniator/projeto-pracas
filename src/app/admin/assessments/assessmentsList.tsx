@@ -227,12 +227,12 @@ const AssessmentsList = ({
         <div className="text-center font-semibold">
           <Chip
             icon={<IconAlertTriangle />}
-            label="Há avaliações salvas localmente!"
+            label="Há avaliações físicas salvas localmente!"
             color="warning"
           />
           <p>
-            É necessário enviar as avaliações do dispositivo ao servidor para
-            ver todas as outras.
+            É necessário enviar as avaliações físicas do dispositivo ao servidor
+            para ver todas as outras.
           </p>
         </div>
       )}

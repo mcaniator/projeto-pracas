@@ -8,6 +8,7 @@ import { booleanFromString, locationSchema } from "@/lib/zodValidators";
 import { Image } from "@prisma/client";
 import { addPolygon } from "@serverOnly/geometries";
 import { z } from "zod";
+
 import {
   formSubmissionDataSchema,
   getFormSubmissionUpdateTransactions,
@@ -51,7 +52,7 @@ const _deleteLocation = async (request: APIRequestData<DeleteLocationData>) => {
         return {
           responseInfo: {
             statusCode: 403,
-            message: `Esta praça possui ${location._count.assessment} avaliações e ${tallyCount} contagens!`,
+            message: `Esta praça possui ${location._count.assessment} avaliações físicas e ${tallyCount} contagens!`,
           } as APIResponseInfo,
         };
       }
@@ -217,7 +218,8 @@ const _updateLocation = async (request: APIRequestData<UpdateLocationData>) => {
               formSubmission,
               prismaClient: prisma,
             });
-          for (const transaction of formSubmissionTransactions) await transaction;
+          for (const transaction of formSubmissionTransactions)
+            await transaction;
         }
         const featuresGeoJson = z
           .string()
@@ -358,7 +360,8 @@ const _createLocation = async (request: APIRequestData<CreateLocationData>) => {
               formSubmission,
               prismaClient: prisma,
             });
-          for (const transaction of formSubmissionTransactions) await transaction;
+          for (const transaction of formSubmissionTransactions)
+            await transaction;
         }
         // Após a criação da localização, adicionar os polígonos
         const featuresGeoJson = z

@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     if (!result.data || result.responseInfo.statusCode !== 200) {
       return new Response(
-        result.responseInfo.message ?? "Erro ao gerar o arquivo de avaliações.",
+        result.responseInfo.message ?? "Erro ao gerar o arquivo de  físicas.",
         { status: result.responseInfo.statusCode },
       );
     }
