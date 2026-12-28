@@ -51,7 +51,7 @@ export const publicFetchPublicAssessments = async (
     return {
       responseInfo: {
         statusCode: 500,
-        message: "Erro ao consultar avaliações!",
+        message: "Erro ao consultar avaliações físicas!",
       } as APIResponseInfo,
       data: {
         assessments: [],

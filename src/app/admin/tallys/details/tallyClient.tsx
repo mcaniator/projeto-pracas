@@ -16,6 +16,7 @@ import ResponseFormV2, {
 } from "@/components/ui/responseForm/responseFormV2";
 import dayjs from "@/lib/dayjs";
 import { dateTimeFormatter } from "@/lib/formatters/dateFormatters";
+import { useFormDriveFolderDraft } from "@/lib/hooks/useFormDriveFolderDraft";
 import type { FormSubmissionData } from "@/lib/serverFunctions/mutations/formSubmission";
 import type { FetchTallyDetailsResponse } from "@/lib/serverFunctions/queries/tally";
 import type {
@@ -71,6 +72,10 @@ const TallyClient = ({
   const { setLoadingOverlay } = useLoadingOverlay();
   const { tallySubmission } = tallyDetails;
   const formSubmission = tallySubmission.formSubmission;
+  const driveFolderDraft = useFormDriveFolderDraft(
+    "tally-" + tallyDetails.id,
+    formSubmission?.driveFolderUrl ?? null,
+  );
   const serializedFormValuesRef = useRef<SerializedFormValues | undefined>(
     formSubmission?.responsesFormValues,
   );
@@ -188,6 +193,8 @@ const TallyClient = ({
 
   const applyDraftTallyValues = useCallback(
     (tallyDraft: TallyDraft) => {
+      const draftFormItemGeometries =
+        tallyDraft.formItemGeometries ?? formSubmission?.formItemGeometries ?? [];
       window.clearTimeout(draftSaveTimeoutRef.current);
       if (
         formSubmission &&
@@ -197,12 +204,12 @@ const TallyClient = ({
         responseFormRef.current?.reset({
           responsesFormValues: tallyDraft.responseFormValues,
           geometries: tallyDraft.geometries,
-          formItemGeometries: tallyDraft.formItemGeometries ?? [],
+          formItemGeometries: draftFormItemGeometries,
         });
       }
       serializedFormValuesRef.current = tallyDraft.responseFormValues;
       geometriesRef.current = tallyDraft.geometries;
-      formItemGeometriesRef.current = tallyDraft.formItemGeometries ?? [];
+      formItemGeometriesRef.current = draftFormItemGeometries;
       const draftPersonObservations = createPersonObservationState(
         tallyDraft.personObservations,
       );
@@ -396,11 +403,11 @@ const TallyClient = ({
           )}
           <CButton
             topLeftChipLabel="!"
-            enableTopLeftChip={pendingSave}
+            enableTopLeftChip={pendingSave || driveFolderDraft.hasDraft}
             tooltip="Reverter alterações locais"
             square
             color={isFilling ? "warning" : undefined}
-            disabled={!pendingSave}
+            disabled={!pendingSave && !driveFolderDraft.hasDraft}
             onClick={() => setOpenRevertTallyDraftDialog(true)}
           >
             <IconArrowBackUp />
@@ -494,7 +501,7 @@ const TallyClient = ({
         </CButton>
 
         <CButton
-          enableTopLeftChip={pendingSave}
+          enableTopLeftChip={pendingSave || driveFolderDraft.hasDraft}
           topLeftChipLabel="!"
           disabled={!isFilling}
           onClick={() => {
@@ -516,6 +523,8 @@ const TallyClient = ({
         formSubmission={
           formSubmission ?
             ({
+              driveFolderUrl:
+                driveFolderDraft.hasDraft ? driveFolderDraft.url : undefined,
               responses: serializedFormValuesRef.current ?? {},
               geometries: geometriesRef.current ?? [],
               formItemGeometries: formItemGeometriesRef.current,
@@ -528,6 +537,7 @@ const TallyClient = ({
         isFinalized={isFinalized}
         onClose={() => setOpenSaveDialog(false)}
         onSaveSuccess={(data) => {
+          driveFolderDraft.clear(driveFolderDraft.url);
           window.clearTimeout(draftSaveTimeoutRef.current);
           savedUpdatedAtRef.current = data.updatedAt;
           setSavedUpdatedAtState(data.updatedAt);
@@ -560,6 +570,7 @@ const TallyClient = ({
         onClose={() => setOpenRevertTallyDraftDialog(false)}
         onConfirm={() => {
           setOpenRevertTallyDraftDialog(false);
+          driveFolderDraft.clear();
           applySavedTallyValues();
           enqueueSnackbar("Revertido com sucesso!", { variant: "success" });
         }}
@@ -584,7 +595,10 @@ const TallyClient = ({
             updatedAt: pendingDraftTallyChoice.draftUpdatedAt,
             username: pendingDraftTallyChoice.username,
           }}
-          applySavedTallyValues={applySavedTallyValues}
+          applySavedTallyValues={() => {
+            driveFolderDraft.clear();
+            applySavedTallyValues();
+          }}
           applyDraftTallyValues={() =>
             applyDraftTallyValues(pendingDraftTallyChoice)
           }

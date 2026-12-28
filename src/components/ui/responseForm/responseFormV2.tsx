@@ -1,9 +1,12 @@
 "use client";
 
+import CButton from "@/components/ui/cButton";
 import CalculationSynchronizer from "@/components/ui/responseForm/calculationSynchronizer";
 import ControlledResponseQuestionField from "@/components/ui/responseForm/controlledResponseQuestionField";
+import DriveFolderUrlDialog from "@/components/ui/responseForm/driveFolderUrlDialog";
 import FilledQuestionsCounter from "@/components/ui/responseForm/filledQuestionsCounter";
 import ResponseFormCategory from "@/components/ui/responseForm/responseFormCategory";
+import ResponseFormDriveControls from "@/components/ui/responseForm/responseFormDriveControls";
 import ResponseFormFormItemGeometryControls from "@/components/ui/responseForm/responseFormFormItemGeometryControls";
 import ResponseFormGeometryControls from "@/components/ui/responseForm/responseFormGeometryControls";
 import ResponseFormQuestionCard from "@/components/ui/responseForm/responseFormQuestionCard";
@@ -19,17 +22,19 @@ import type {
   FormSubmissionSubcategoryItem,
   GetFormSubmissionDataResult,
 } from "@/lib/serverFunctions/queries/formSubmission";
-import type {
-  FormItemGeometry,
-  FormValues,
-  ResponseFormGeometry,
-  ResponseGeometry,
-  SerializedFormValues,
-  SerializedResponseQuestionValue,
-  SimpleMention,
+import {
+  type FormItemGeometry,
+  type FormValues,
+  type ResponseFormGeometry,
+  type ResponseGeometry,
+  type SerializedFormValues,
+  type SerializedResponseQuestionValue,
+  type SimpleMention,
+  isAttachmentResponseValue,
 } from "@/lib/types/formSubmission/responseFormTypes";
 import { isFormSubmissionSubcategoryItem } from "@/lib/utils/formSubmissionUtils";
 import { Divider } from "@mui/material";
+import { IconBrandGoogleDrive } from "@tabler/icons-react";
 import {
   type ReactNode,
   forwardRef,
@@ -73,7 +78,14 @@ export type ResponseFormV2Handle = {
   submit: () => void;
 };
 
+export type ResponseFormDriveFolder = {
+  url: string | null;
+  attachmentScope: string;
+  onSave: (url: string | null) => string | void | Promise<string | void>;
+};
+
 type ResponseFormV2Props = {
+  driveFolder?: ResponseFormDriveFolder;
   formSubmission: GetFormSubmissionDataResult;
   readOnly: boolean;
   header?: ReactNode;
@@ -148,6 +160,7 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
       readOnly,
       header,
       footer,
+      driveFolder,
       disableFilledQuestionsCounter = false,
       locationPolygonGeoJson = null,
       onValuesChange,
@@ -226,7 +239,9 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
     const markUserChange = useCallback(() => {
       changeSourceRef.current = "user";
     }, []);
-    const hasHeader = header !== undefined && header !== null;
+    const [driveFolderDialogOpen, setDriveFolderDialogOpen] = useState(false);
+    const hasHeader =
+      !!driveFolder || (header !== undefined && header !== null);
     const hasFooter = footer !== undefined && footer !== null;
     const virtuosoComponents = useMemo(
       () => ({
@@ -239,7 +254,22 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
       control,
       disableFilledQuestionsCounter,
       footer,
-      header,
+      header: (
+        <>
+          {header}
+          {driveFolder && (
+            <div className="flex justify-end pb-2">
+              <CButton
+                type="button"
+                tooltip="Pasta dos anexos"
+                onClick={() => setDriveFolderDialogOpen(true)}
+              >
+                <IconBrandGoogleDrive /> Drive
+              </CButton>
+            </div>
+          )}
+        </>
+      ),
       totalQuestions,
     };
     const [geometries, setGeometries] = useState<ResponseFormGeometry[]>(
@@ -262,6 +292,18 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
             ),
           ),
         ),
+    );
+
+    const attachmentQuestions = useMemo(
+      () =>
+        categories
+          .flatMap(({ categoryChildren }) =>
+            categoryChildren.flatMap((item) =>
+              isFormSubmissionSubcategoryItem(item) ? item.questions : [item],
+            ),
+          )
+          .filter((question) => question.questionType === "ATTACHMENT"),
+      [categories],
     );
 
     const questionsForMention = useMemo(() => {
@@ -309,6 +351,31 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
       },
       [onGeometriesChange, onFormItemGeometriesChange, resetSerializedValues],
     );
+
+    const setAttachmentFolderLinks = (links: Record<number, string>) => {
+      for (const [questionId, storageLink] of Object.entries(links)) {
+        const current = getValues(questionId);
+        const attachment =
+          isAttachmentResponseValue(current) ? current : (
+            {
+              registered: false,
+              uploaded: false,
+            }
+          );
+        if (
+          isAttachmentResponseValue(current) &&
+          current.storageLink === storageLink
+        ) {
+          continue;
+        }
+        markUserChange();
+        setValue(
+          questionId,
+          { ...attachment, storageLink },
+          { shouldDirty: true },
+        );
+      }
+    };
 
     useImperativeHandle(
       ref,
@@ -424,81 +491,109 @@ const ResponseFormV2 = forwardRef<ResponseFormV2Handle, ResponseFormV2Props>(
       });
     };
     return (
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (onSubmit) {
-            void handleSubmit(onSubmit)(event);
-          }
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter") return;
-          event.preventDefault();
-
-          const elements = Array.from(event.currentTarget.elements);
-          const currentIndex = elements.indexOf(event.target as Element);
-          for (let index = currentIndex + 1; index < elements.length; index++) {
-            const element = elements[index] as HTMLElement;
-            const realInput =
-              element.tagName === "INPUT" ?
-                element
-              : (element.querySelector("input") as HTMLElement | null);
-            if (realInput) {
-              realInput.focus();
-              return;
+      <>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (onSubmit) {
+              void handleSubmit(onSubmit)(event);
             }
-          }
-        }}
-        className="flex h-full min-h-0 w-full flex-1 flex-col"
-      >
-        <CalculationSynchronizer
-          calculations={calculations}
-          control={control}
-          setValue={setValue}
-        />
-        <div className="min-h-0 flex-1">
-          <Virtuoso
-            data={categories}
-            components={virtuosoComponents}
-            context={virtuosoContext}
-            style={{ height: "100%", overflowX: "hidden" }}
-            computeItemKey={(_, category) => `category-${category.categoryId}`}
-            itemContent={(_, category) => (
-              <div className="pb-2">
-                <Category
-                  category={category}
-                  calculationByQuestionId={calculationByQuestionId}
-                  geometries={geometries}
-                  questionsForMention={questionsForMention}
-                  readOnly={readOnly}
-                  formItemGeometries={formItemGeometries}
-                  onFormItemGeometryChange={handleFormItemGeometryChange}
-                  expanded={expandedCategoryIds.has(category.categoryId)}
-                  onExpandedChange={handleCategoryExpandedChange}
-                  expandedSubcategoryIds={expandedSubcategoryIds}
-                  onSubcategoryExpandedChange={handleSubcategoryExpandedChange}
-                  locationPolygonGeoJson={locationPolygonGeoJson}
-                  onResponseGeometryChange={handleResponseGeometryChange}
-                  control={control}
-                  onUserChange={markUserChange}
-                />
-              </div>
-            )}
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+
+            const elements = Array.from(event.currentTarget.elements);
+            const currentIndex = elements.indexOf(event.target as Element);
+            for (
+              let index = currentIndex + 1;
+              index < elements.length;
+              index++
+            ) {
+              const element = elements[index] as HTMLElement;
+              const realInput =
+                element.tagName === "INPUT" ?
+                  element
+                : (element.querySelector("input") as HTMLElement | null);
+              if (realInput) {
+                realInput.focus();
+                return;
+              }
+            }
+          }}
+          className="flex h-full min-h-0 w-full flex-1 flex-col"
+        >
+          <CalculationSynchronizer
+            calculations={calculations}
+            control={control}
+            setValue={setValue}
           />
-        </div>
-        {(footer === undefined || footer === null) &&
-          !disableFilledQuestionsCounter && (
-            <>
-              <Divider />
-              <div className="mt-2 px-2">
-                <FilledQuestionsCounter
-                  control={control}
-                  totalQuestions={totalQuestions}
-                />
-              </div>
-            </>
-          )}
-      </form>
+          <div className="min-h-0 flex-1">
+            <Virtuoso
+              data={categories}
+              components={virtuosoComponents}
+              context={virtuosoContext}
+              style={{ height: "100%", overflowX: "hidden" }}
+              computeItemKey={(_, category) =>
+                `category-${category.categoryId}`
+              }
+              itemContent={(_, category) => (
+                <div className="pb-2">
+                  <Category
+                    category={category}
+                    calculationByQuestionId={calculationByQuestionId}
+                    geometries={geometries}
+                    questionsForMention={questionsForMention}
+                    readOnly={readOnly}
+                    formItemGeometries={formItemGeometries}
+                    onFormItemGeometryChange={handleFormItemGeometryChange}
+                    expanded={expandedCategoryIds.has(category.categoryId)}
+                    onExpandedChange={handleCategoryExpandedChange}
+                    expandedSubcategoryIds={expandedSubcategoryIds}
+                    onSubcategoryExpandedChange={
+                      handleSubcategoryExpandedChange
+                    }
+                    locationPolygonGeoJson={locationPolygonGeoJson}
+                    onResponseGeometryChange={handleResponseGeometryChange}
+                    control={control}
+                    onUserChange={markUserChange}
+                  />
+                </div>
+              )}
+            />
+          </div>
+          {(footer === undefined || footer === null) &&
+            !disableFilledQuestionsCounter && (
+              <>
+                <Divider />
+                <div className="mt-2 px-2">
+                  <FilledQuestionsCounter
+                    control={control}
+                    totalQuestions={totalQuestions}
+                  />
+                </div>
+              </>
+            )}
+        </form>
+        {driveFolder && (
+          <DriveFolderUrlDialog
+            open={driveFolderDialogOpen}
+            driveFolderUrl={driveFolder.url}
+            isFilling={!readOnly}
+            attachmentScope={driveFolder.attachmentScope}
+            attachmentQuestions={attachmentQuestions}
+            hasAttachmentFolderLink={(questionId) => {
+              const value = getValues(String(questionId));
+              return (
+                isAttachmentResponseValue(value) && !!value.storageLink?.trim()
+              );
+            }}
+            onClose={() => setDriveFolderDialogOpen(false)}
+            onSaveFolder={driveFolder.onSave}
+            onApplyAttachmentLinks={setAttachmentFolderLinks}
+          />
+        )}
+      </>
     );
   },
 );
@@ -694,6 +789,13 @@ const Question = ({
             finalized={readOnly}
             handleResponseGeometryChange={onResponseGeometryChange}
           />
+          {question.questionType === "ATTACHMENT" && (
+            <ResponseFormDriveControls
+              control={control}
+              questionId={question.questionId}
+              readOnly={readOnly}
+            />
+          )}
         </>
       }
     >

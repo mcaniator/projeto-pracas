@@ -4,6 +4,7 @@ import RevertTallyDraftDialog from "@/app/admin/tallys/details/revertTallyDraftD
 import CDynamicIcon from "@/components/ui/dynamicIcon/cDynamicIcon";
 import type { ResponseFormV2Handle } from "@/components/ui/responseForm/responseFormV2";
 import dayjs from "@/lib/dayjs";
+import { useFormDriveFolderDraft } from "@/lib/hooks/useFormDriveFolderDraft";
 import type { SaveBehavioralMapResponse } from "@/lib/serverFunctions/mutations/behavioralMapSubmission";
 import type { FetchBehavioralMapDetailsResponse } from "@/lib/serverFunctions/queries/behavioralMap";
 import type {
@@ -47,8 +48,8 @@ const keepLinksToExistingGeometries = (
       geometries.map(({ localId }) => localId),
     ),
   );
-  const remainingLinks = links.filter(
-    ({ responseGeometryLocalId }) => geometryIds.has(responseGeometryLocalId),
+  const remainingLinks = links.filter(({ responseGeometryLocalId }) =>
+    geometryIds.has(responseGeometryLocalId),
   );
   return remainingLinks.length === links.length ? links : remainingLinks;
 };
@@ -63,6 +64,15 @@ const BehavioralMapClient = ({
     behavioralMapSubmission.behavioralMapProtocolStructure
       .behavioralMapProtocolGroups;
   const formSubmission = behavioralMapSubmission.formSubmission;
+  const {
+    control: driveFolder,
+    url: driveFolderUrl,
+    clear: clearDriveFolderDraft,
+    hasDraft: hasDriveDraft,
+  } = useFormDriveFolderDraft(
+    "behavioral-map-" + behavioralMapDetails.id,
+    formSubmission?.driveFolderUrl ?? null,
+  );
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
   const [openRevertDraftDialog, setOpenRevertDraftDialog] = useState(false);
   const [openDeleteBehavioralMapDialog, setOpenDeleteBehavioralMapDialog] =
@@ -150,27 +160,24 @@ const BehavioralMapClient = ({
   const [selectedGroupTargetLocalIds, setSelectedGroupTargetLocalIds] =
     useState<string[]>([]);
   const [linkDescription, setLinkDescription] = useState("");
-  const [
-    selectedLinkSourceLocalId,
-    setSelectedLinkSourceLocalId,
-  ] = useState<string | null>(null);
-  const [
-    selectedLinkTargetLocalIds,
-    setSelectedLinkTargetLocalIds,
-  ] = useState<string[]>([]);
+  const [selectedLinkSourceLocalId, setSelectedLinkSourceLocalId] = useState<
+    string | null
+  >(null);
+  const [selectedLinkTargetLocalIds, setSelectedLinkTargetLocalIds] = useState<
+    string[]
+  >([]);
   const [selectedGeometryTargetLocalIds, setSelectedGeometryTargetLocalIds] =
     useState<string[]>([]);
-  const [isSelfLinkSelected, setIsSelfLinkSelected] =
-    useState(false);
+  const [isSelfLinkSelected, setIsSelfLinkSelected] = useState(false);
 
   const [pendingPosition, setPendingPosition] =
     useState<BehavioralMapPendingPosition | null>(null);
   const [footerState, setFooterState] = useState<BehavioralMapFooterState>(
     BehavioralMapFooterState.IDLE,
   );
-  const [selectedLinkLocalId, setSelectedLinkLocalId] = useState<
-    string | null
-  >(null);
+  const [selectedLinkLocalId, setSelectedLinkLocalId] = useState<string | null>(
+    null,
+  );
   const [selectedGroupLocalId, setSelectedGroupLocalId] = useState<
     string | null
   >(null);
@@ -216,23 +223,28 @@ const BehavioralMapClient = ({
       startDate,
     ],
   );
-  const restoreDraftValues = useCallback((values: BehavioralMapDraftValues) => {
-    responseFormRef.current?.reset({
-      responsesFormValues: values.responseFormValues,
-      geometries: values.geometries,
-      formItemGeometries: values.formItemGeometries ?? [],
-    });
-    setIsFinalized(values.isFinalized);
-    setStartDate(dayjs(values.startDate));
-    setEndDate(values.endDate ? dayjs(values.endDate) : null);
-    setSerializedFormValues(values.responseFormValues);
-    setGeometries(values.geometries);
-    setFormItemGeometries(values.formItemGeometries ?? []);
-    setObservations(values.observations);
-    setBehavioralMapGroups(values.groups);
-    setObservationLinks(values.observationLinks);
-    setResponseGeometryLinks(values.responseGeometryLinks);
-  }, []);
+  const restoreDraftValues = useCallback(
+    (values: BehavioralMapDraftValues) => {
+      const restoredFormItemGeometries =
+        values.formItemGeometries ?? formSubmission?.formItemGeometries ?? [];
+      responseFormRef.current?.reset({
+        responsesFormValues: values.responseFormValues,
+        geometries: values.geometries,
+        formItemGeometries: restoredFormItemGeometries,
+      });
+      setIsFinalized(values.isFinalized);
+      setStartDate(dayjs(values.startDate));
+      setEndDate(values.endDate ? dayjs(values.endDate) : null);
+      setSerializedFormValues(values.responseFormValues);
+      setGeometries(values.geometries);
+      setFormItemGeometries(restoredFormItemGeometries);
+      setObservations(values.observations);
+      setBehavioralMapGroups(values.groups);
+      setObservationLinks(values.observationLinks);
+      setResponseGeometryLinks(values.responseGeometryLinks);
+    },
+    [formSubmission?.formItemGeometries],
+  );
   const {
     isDraftLoaded,
     draftUpdatedAt,
@@ -520,13 +532,16 @@ const BehavioralMapClient = ({
     [behavioralMapGroups, selectedGroupLocalId],
   );
 
-  const handleGroupClick = useCallback((localId: string) => {
-    if (footerState === BehavioralMapFooterState.ADDING_LINK) return;
-    setSelectedObservationLocalId(null);
-    setSelectedLinkLocalId(null);
-    setSelectedGroupLocalId(localId);
-    setFooterState(BehavioralMapFooterState.EDITING_GROUP);
-  }, [footerState]);
+  const handleGroupClick = useCallback(
+    (localId: string) => {
+      if (footerState === BehavioralMapFooterState.ADDING_LINK) return;
+      setSelectedObservationLocalId(null);
+      setSelectedLinkLocalId(null);
+      setSelectedGroupLocalId(localId);
+      setFooterState(BehavioralMapFooterState.EDITING_GROUP);
+    },
+    [footerState],
+  );
 
   const handleGroupLabelEdit = useCallback(
     (label: string) => {
@@ -566,18 +581,21 @@ const BehavioralMapClient = ({
     setFooterState(BehavioralMapFooterState.IDLE);
   }, [selectedGroupLocalId]);
 
-  const handleLinkClick = useCallback((localId: string) => {
-    if (footerState === BehavioralMapFooterState.ADDING_LINK) return;
-    setSelectedObservationLocalId(null);
-    setSelectedGroupLocalId(null);
-    setSelectedLinkLocalId(localId);
-    setFooterState(BehavioralMapFooterState.EDITING_LINK);
-  }, [footerState]);
+  const handleLinkClick = useCallback(
+    (localId: string) => {
+      if (footerState === BehavioralMapFooterState.ADDING_LINK) return;
+      setSelectedObservationLocalId(null);
+      setSelectedGroupLocalId(null);
+      setSelectedLinkLocalId(localId);
+      setFooterState(BehavioralMapFooterState.EDITING_LINK);
+    },
+    [footerState],
+  );
 
   const handleLinkDescriptionEdit = useCallback(
     (description: string) => {
       if (!selectedLink) return;
-      const updateDescription = <T extends BehavioralMapLink,>(link: T) =>
+      const updateDescription = <T extends BehavioralMapLink>(link: T) =>
         link.localId === selectedLink.localId ? { ...link, description } : link;
       if (selectedLink.responseGeometryLocalId !== undefined) {
         setResponseGeometryLinks((current) => current.map(updateDescription));
@@ -630,7 +648,8 @@ const BehavioralMapClient = ({
         responseFormValues: updatedSerializedFormValues,
         geometries: updatedGeometries,
         formItemGeometries: updatedFormItemGeometries,
-        responseGeometryLinks: updatedGeometries === draftValues.geometries ?
+        responseGeometryLinks:
+          updatedGeometries === draftValues.geometries ?
             draftValues.responseGeometryLinks
           : keepLinksToExistingGeometries(
               draftValues.responseGeometryLinks,
@@ -663,13 +682,15 @@ const BehavioralMapClient = ({
         ...draftValues,
         isFinalized: savedAsFinalized,
       });
+      clearDriveFolderDraft(driveFolderUrl);
       setIsFinalized(savedAsFinalized);
     },
-    [draftValues, markSaved],
+    [clearDriveFolderDraft, draftValues, driveFolderUrl, markSaved],
   );
 
   const handleRevertDraft = async () => {
     if (!(await applySavedVersion())) return;
+    clearDriveFolderDraft();
     setOpenRevertDraftDialog(false);
     enqueueSnackbar("Revertido com sucesso!", { variant: "success" });
   };
@@ -679,9 +700,7 @@ const BehavioralMapClient = ({
       <BehavioralMapMap
         details={behavioralMapDetails}
         formGeometries={formSubmission ? geometries : undefined}
-        formItemGeometries={
-          formSubmission ? formItemGeometries : undefined
-        }
+        formItemGeometries={formSubmission ? formItemGeometries : undefined}
         groups={groups}
         observations={observations}
         observationLinks={observationLinks}
@@ -700,8 +719,10 @@ const BehavioralMapClient = ({
         onMapClick={handleMapClick}
         onObservationClick={handleObservationClick}
         onFormGeometryClick={
-          footerState === BehavioralMapFooterState.ADDING_LINK &&
-          selectedLinkSourceLocalId ?
+          (
+            footerState === BehavioralMapFooterState.ADDING_LINK &&
+            selectedLinkSourceLocalId
+          ) ?
             handleFormGeometryClick
           : undefined
         }
@@ -763,7 +784,7 @@ const BehavioralMapClient = ({
         username={behavioralMapDetails.user.username}
         startDate={startDate}
         onStartDateChange={setStartDate}
-        pendingSave={draftUpdatedAt !== undefined}
+        pendingSave={draftUpdatedAt !== undefined || hasDriveDraft}
         onRevertDraft={() => setOpenRevertDraftDialog(true)}
         onDelete={() => setOpenDeleteBehavioralMapDialog(true)}
         onClose={() => setIsEvaluationDialogOpen(false)}
@@ -779,6 +800,7 @@ const BehavioralMapClient = ({
         behavioralMapId={behavioralMapDetails.id}
         open={openDeleteBehavioralMapDialog}
         onDeleteSuccess={async () => {
+          clearDriveFolderDraft();
           await clearDraft();
         }}
         onClose={() => setOpenDeleteBehavioralMapDialog(false)}
@@ -789,6 +811,7 @@ const BehavioralMapClient = ({
           open={isFormDialogOpen}
           responseFormRef={responseFormRef}
           formSubmission={formSubmission}
+          driveFolder={driveFolder}
           locationPolygonGeoJson={behavioralMapDetails.location.st_asgeojson}
           serializedFormValues={serializedFormValues}
           geometries={geometries}
@@ -804,6 +827,7 @@ const BehavioralMapClient = ({
         formSubmission={
           formSubmission ?
             {
+              driveFolderUrl: hasDriveDraft ? driveFolderUrl : undefined,
               responses: serializedFormValues,
               geometries,
               formItemGeometries,
@@ -833,7 +857,11 @@ const BehavioralMapClient = ({
             updatedAt: pendingDraftChoice.draftUpdatedAt,
           }}
           onChooseDraft={() => applyDraft(pendingDraftChoice)}
-          onChooseSaved={() => void applySavedVersion()}
+          onChooseSaved={() => {
+            void applySavedVersion().then((applied) => {
+              if (applied) clearDriveFolderDraft();
+            });
+          }}
         />
       )}
     </div>

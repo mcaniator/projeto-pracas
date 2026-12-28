@@ -92,7 +92,6 @@ const questionFormItemsSchema = z.array(
     subcategoryName: z.string().nullable(),
     minValue: z.coerce.number().nullable(),
     maxValue: z.coerce.number().nullable(),
-    allowResponseImages: sqliteBooleanSchema,
     geometryTypes: geometryTypesSchema,
   }),
 );
@@ -247,7 +246,6 @@ const getAdminSQLiteFormStructure = async ({
             s.name AS subcategoryName,
             q.min_value AS minValue,
             q.max_value AS maxValue,
-            q.allow_response_images AS allowResponseImages,
             q.geometry_types AS geometryTypes
           FROM form_item fi
           INNER JOIN question q ON q.id = fi.question_id
@@ -371,7 +369,6 @@ const getAdminSQLiteFormStructure = async ({
         options: optionsByQuestionId.get(item.questionId) ?? [],
         minValue: item.minValue,
         maxValue: item.maxValue,
-        allowResponseImages: item.allowResponseImages,
         geometryTypes: item.geometryTypes,
       };
 

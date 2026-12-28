@@ -57,7 +57,7 @@ const Sidebar = () => {
     },
     {
       icon: <IconListCheck size={34} />,
-      name: "Avaliações",
+      name: "Avaliações físicas",
       path: "/admin/assessments",
       show: checkIfRolesArrayContainsAny(user.roles, {
         roleGroups: ["ASSESSMENT"],

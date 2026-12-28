@@ -468,7 +468,7 @@ const AssessmentsClient = () => {
     <div className="flex h-full flex-col overflow-auto bg-white p-2 text-black">
       <CAdminHeader
         titleIcon={<IconListCheck />}
-        title="Avaliações"
+        title="Avaliações físicas"
         append={
           <div className="flex items-center gap-2">
             {isMobileView && !hasSQLiteAssessments && (

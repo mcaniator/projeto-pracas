@@ -3,6 +3,7 @@
 import FormManager from "@/components/form/formManager/formManager";
 import { buildFormPreviewSubmission } from "@/components/form/formPreviewUtils";
 import ResponseFormV2 from "@/components/ui/responseForm/responseFormV2";
+import { useFormDriveFolderDraft } from "@/lib/hooks/useFormDriveFolderDraft";
 import { useFetchCities } from "@/lib/serverFunctions/apiCalls/city";
 import { useFetchFormStructure } from "@/lib/serverFunctions/apiCalls/form";
 import {
@@ -131,6 +132,12 @@ const LocationRegisterDialog = ({
   });
   const [formSubmission, setFormSubmission] =
     useState<GetFormSubmissionDataResult | null>(null);
+  const draftLocationId = location?.id ?? locationId;
+  const driveFolderDraft = useFormDriveFolderDraft(
+    "location-" + (draftLocationId ?? "new") + "-form-" + parkData.formId,
+    formSubmission?.driveFolderUrl ?? null,
+    draftLocationId == null,
+  );
   const serializedFormValuesRef = useRef<SerializedFormValues>({});
   const geometriesRef = useRef<ResponseFormGeometry[]>([]);
   const formItemGeometriesRef = useRef<FormItemGeometry[]>([]);
@@ -177,6 +184,7 @@ const LocationRegisterDialog = ({
     });
 
   const reset = () => {
+    driveFolderDraft.clear();
     setHasEditedImage(false);
     serializedFormValuesRef.current = {};
     geometriesRef.current = [];
@@ -375,6 +383,7 @@ const LocationRegisterDialog = ({
     formData.append(
       "formSubmission",
       JSON.stringify({
+        driveFolderUrl: driveFolderDraft.url,
         responses: serializedFormValuesRef.current,
         geometries: geometriesRef.current,
         formItemGeometries: formItemGeometriesRef.current,
@@ -591,6 +600,7 @@ const LocationRegisterDialog = ({
               formSubmission && (
                 <ResponseFormV2
                   formSubmission={formSubmission}
+                  driveFolder={driveFolderDraft.control}
                   readOnly={false}
                   locationPolygonGeoJson={featuresGeoJson || null}
                   onValuesChange={({ serializedValues }) => {

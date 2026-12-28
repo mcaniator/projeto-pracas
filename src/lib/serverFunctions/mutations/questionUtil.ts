@@ -8,6 +8,15 @@ import {
   APIResponseInfo,
 } from "../../types/backendCalls/APIResponse";
 
+const getQuestionCharacterType = (formData: FormData) => {
+  const questionType = formData.get("questionType");
+
+  if (questionType === "ATTACHMENT") return "ATTACHMENT";
+  if (questionType === "COUNTER") return "NUMBER";
+
+  return formData.get("characterType");
+};
+
 const parseQuestionOptions = (formData: FormData, questionId: number) => {
   const optionTexts = formData.getAll("options");
   const isOverridableValues = formData.getAll("optionIsOverridable");
@@ -34,8 +43,7 @@ const _questionSubmit = async (
 }> => {
   const formData = request.data!;
   const questionType = formData.get("questionType");
-  const questionCharacterType =
-    questionType === "COUNTER" ? "NUMBER" : formData.get("characterType");
+  const questionCharacterType = getQuestionCharacterType(formData);
   const notes = formData.get("notes") as string;
   const iconKey = formData.get("iconKey");
   const isPublic = formData.get("isPublic") === "true";
@@ -56,6 +64,7 @@ const _questionSubmit = async (
   switch (questionType) {
     case "WRITTEN":
     case "BOOLEAN":
+    case "ATTACHMENT":
     case "COUNTER": {
       let nonOptionsQuestionParsed;
 
@@ -75,7 +84,6 @@ const _questionSubmit = async (
             Number(formData.get("subcategoryId")) > 0 ?
               formData.get("subcategoryId")
             : undefined,
-          allowResponseImages: formData.get("allowResponseImages") === "true",
           geometryTypes:
             (
               formData.getAll("geometryTypes").length > 0 &&
@@ -182,7 +190,6 @@ const _questionSubmit = async (
           categoryId,
           subcategoryId,
           isPublic: isPublic,
-          allowResponseImages: formData.get("allowResponseImages") === "true",
           geometryTypes:
             (
               formData.getAll("geometryTypes").length > 0 &&
@@ -266,7 +273,6 @@ const _questionSubmit = async (
               categoryId: optionsQuestionParsed.categoryId,
               subcategoryId: optionsQuestionParsed.subcategoryId,
               optionType: optionsQuestionParsed.optionType,
-              allowResponseImages: optionsQuestionParsed.allowResponseImages,
               geometryTypes: optionsQuestionParsed.geometryTypes,
               isPublic: optionsQuestionParsed.isPublic,
             },
@@ -323,8 +329,7 @@ const _questionUpdate = async (
   try {
     const questionId = Number(formData.get("questionId"));
     const questionType = formData.get("questionType");
-    const questionCharacterType =
-      questionType === "COUNTER" ? "NUMBER" : formData.get("characterType");
+    const questionCharacterType = getQuestionCharacterType(formData);
     const notes = (formData.get("notes") as string | null) ?? "";
     const iconKey = formData.get("iconKey");
     const isPublic = formData.get("isPublic") === "true";
@@ -365,7 +370,6 @@ const _questionUpdate = async (
         : undefined,
       optionType:
         questionType === "OPTIONS" ? formData.get("optionType") : undefined,
-      allowResponseImages: formData.get("allowResponseImages") === "true",
       geometryTypes:
         (
           formData.getAll("geometryTypes").length > 0 &&
@@ -430,7 +434,6 @@ const _questionUpdate = async (
             parsedQuestion.questionType === "OPTIONS" ?
               parsedQuestion.optionType
             : null,
-          allowResponseImages: parsedQuestion.allowResponseImages,
           geometryTypes: parsedQuestion.geometryTypes ?? [],
           categoryId: parsedQuestion.categoryId,
           subcategoryId: parsedQuestion.subcategoryId ?? null,

@@ -63,7 +63,7 @@ const CategoryCreationDialog = ({
       },
     },
   });
-  
+
   const handleSubmit: FormEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);

@@ -18,7 +18,6 @@ export const assessmentSubmitDataSchema = z.object({
   startDate: z.coerce.date(),
   endDate: z.coerce.date().nullable(),
   isFinalized: z.boolean(),
-  driveFolderUrl: z.string().nullable(),
 });
 export type AssessmentSubmitData = z.infer<typeof assessmentSubmitDataSchema>;
 export type AssessmentSubmitResponse = NonNullable<
@@ -28,14 +27,8 @@ export type AssessmentSubmitResponse = NonNullable<
 const assessmentSubmit = async (
   request: APIRequestData<AssessmentSubmitData>,
 ) => {
-  const {
-    assessmentId,
-    formSubmission,
-    startDate,
-    endDate,
-    isFinalized,
-    driveFolderUrl,
-  } = request.data!;
+  const { assessmentId, formSubmission, startDate, endDate, isFinalized } =
+    request.data!;
 
   try {
     const user = await getSessionUser();
@@ -101,7 +94,6 @@ const assessmentSubmit = async (
         endDate,
         isFinalized,
         isPublic: !isFinalized ? false : assessment.isPublic,
-        driveFolderUrl,
       },
     });
 

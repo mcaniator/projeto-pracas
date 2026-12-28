@@ -179,7 +179,7 @@ const AssessmentsExportDialog = ({
 
   return (
     <CDialog
-      title="Exportar avaliações"
+      title="Exportar avaliações físicas"
       open={open}
       onClose={onClose}
       fullScreen

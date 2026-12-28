@@ -59,7 +59,7 @@ export const getFormSubmissionResponsesAndFilterEmptyCategoriesAndSubcategories 
     formSubmissionId: number;
     publicQuestionsOnly: boolean;
   }) => {
-    const [responses, responseOptions] = await Promise.all([
+    const [responses, responseOptions, attachments] = await Promise.all([
       prisma.response.findMany({
         where: {
           formSubmissionId,
@@ -80,8 +80,27 @@ export const getFormSubmissionResponsesAndFilterEmptyCategoriesAndSubcategories 
           option: { select: { id: true } },
         },
       }),
+      prisma.attachmentResponse.findMany({
+        where: {
+          formSubmissionId,
+          question: publicQuestionsOnly ? { isPublic: true } : undefined,
+        },
+        orderBy: { id: "asc" },
+        select: {
+          questionId: true,
+          registered: true,
+          uploaded: true,
+          storageLink: true,
+        },
+      }),
     ]);
 
+    const attachmentByQuestionId = new Map(
+      attachments.map(({ questionId, ...attachment }) => [
+        questionId,
+        attachment,
+      ]),
+    );
     const responseByQuestionId = new Map(
       responses.map((response) => [response.questionId, response.response]),
     );
@@ -137,6 +156,9 @@ export const getFormSubmissionResponsesAndFilterEmptyCategoriesAndSubcategories 
       } else if (question.questionType === "BOOLEAN") {
         responsesFormValues[question.questionId] =
           response === BooleanResponseValue.TRUE;
+      } else if (question.questionType === "ATTACHMENT") {
+        responsesFormValues[question.questionId] =
+          attachmentByQuestionId.get(question.questionId) ?? null;
       }
 
       return {
@@ -185,7 +207,7 @@ export const getFormSubmissionData = async ({
 }: GetFormSubmissionDataParams) => {
   const formSubmission = await prisma.formSubmission.findUnique({
     where: { id: formSubmissionId },
-    select: { formId: true },
+    select: { formId: true, driveFolderUrl: !publicQuestionsOnly },
   });
 
   if (!formSubmission) {
@@ -265,6 +287,7 @@ export const getFormSubmissionData = async ({
         { calculations: formStructure.calculations ?? [] }
       : {}),
     },
+    driveFolderUrl: formSubmission.driveFolderUrl ?? null,
     responsesFormValues,
     geometries: groupResponseGeometriesByQuestion(rawGeometries),
     ...(formItemGeometriesByItem.size > 0 ?

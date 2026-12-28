@@ -82,7 +82,7 @@ const LocationDetails = ({
             <div className="flex justify-between">
               <div className="flex gap-1">
                 <div className="flex items-center rounded-lg border border-gray-300 bg-gray-100 pl-1 text-sm">
-                  {location.assessmentCount} avaliações{" "}
+                  {location.assessmentCount} avaliações físicas{" "}
                   <Link href={`/admin/assessments?locationId=${location.id}`}>
                     <CButton square dense variant="text">
                       <IconExternalLink />

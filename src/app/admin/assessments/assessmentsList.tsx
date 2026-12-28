@@ -131,7 +131,6 @@ const AssessmentsList = ({
             formId: SQLiteAssessmentTableData.formId,
             endDate: SQLiteAssessmentTableData.endDate,
             isFinalized: SQLiteAssessmentTableData.isFinalized,
-            driveFolderUrl: SQLiteAssessmentTableData.driveFolderUrl,
             createdAt: SQLiteAssessmentTableData.createdAt,
             updatedAt: SQLiteAssessmentTableData.updatedAt,
           },
@@ -177,8 +176,9 @@ const AssessmentsList = ({
           startDate: sqliteAssessmentDetails.startDate,
           endDate: sqliteAssessmentDetails.endDate,
           isFinalized: sqliteAssessmentDetails.isFinalized,
-          driveFolderUrl: sqliteAssessmentDetails.driveFolderUrl,
           formSubmission: {
+            driveFolderUrl:
+              sqliteAssessmentDetails.formSubmission.driveFolderUrl,
             geometries: sqliteAssessmentDetails.formSubmission.geometries,
             responses:
               sqliteAssessmentDetails.formSubmission.responsesFormValues,
@@ -227,12 +227,12 @@ const AssessmentsList = ({
         <div className="text-center font-semibold">
           <Chip
             icon={<IconAlertTriangle />}
-            label="Há avaliações salvas localmente!"
+            label="Há avaliações físicas salvas localmente!"
             color="warning"
           />
           <p>
-            É necessário enviar as avaliações do dispositivo ao servidor para
-            ver todas as outras.
+            É necessário enviar as avaliações físicas do dispositivo ao servidor
+            para ver todas as outras.
           </p>
         </div>
       )}

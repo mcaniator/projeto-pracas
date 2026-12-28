@@ -70,7 +70,7 @@ const AssessmentComparisonDialog = ({
   }, [category, fetchAssessmentDetails, locationIds, open]);
   return (
     <CDialog
-      title={category?.name ?? "Avaliações"}
+      title={category?.name ?? "Avaliações físicas"}
       open={open}
       onClose={onClose}
       fullScreen

@@ -313,7 +313,7 @@ export const fetchAssessmentsExport = async (
     return {
       responseInfo: {
         statusCode: 500,
-        message: "Erro ao gerar o arquivo de avaliações.",
+        message: "Erro ao gerar o arquivo de avaliações físicas.",
       } as APIResponseInfo,
       data: null,
     };

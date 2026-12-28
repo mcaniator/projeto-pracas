@@ -21,7 +21,7 @@ import { useState } from "react";
 type ProtocolType = "FORMS" | "TALLYS" | "BEHAVIORAL_MAPS" | "LOCATION";
 
 const protocolTypeOptions: { id: ProtocolType; label: string }[] = [
-  { id: "FORMS", label: "Avaliações" },
+  { id: "FORMS", label: "Avaliações físicas" },
   { id: "LOCATION", label: "Cadastro de Praças" },
   { id: "TALLYS", label: "Contagens" },
   { id: "BEHAVIORAL_MAPS", label: "Mapas comportamentais" },
@@ -31,14 +31,14 @@ const protocolTypeByQueryParam = {
   form: "FORMS",
   tally: "TALLYS",
   behavioralMap: "BEHAVIORAL_MAPS",
-  location: "LOCATION"
+  location: "LOCATION",
 } as const satisfies Record<string, ProtocolType>;
 
 const queryParamByProtocolType: Record<ProtocolType, string> = {
   FORMS: "form",
   TALLYS: "tally",
   BEHAVIORAL_MAPS: "behavioralMap",
-  LOCATION: "location"
+  LOCATION: "location",
 };
 
 const ProtocolsClient = () => {
@@ -114,7 +114,7 @@ const ProtocolsClient = () => {
         >
           <FormManager
             formUse="ASSESSMENT"
-            title="Avaliações"
+            title="Avaliações físicas"
             formEditorRoute="/admin/protocols/forms/edit"
           />
         </div>
@@ -122,7 +122,9 @@ const ProtocolsClient = () => {
       {visitedProtocolTypes.has("LOCATION") && (
         <div
           className={
-            protocolType === "LOCATION" ? "flex min-h-0 flex-1 flex-col" : "hidden"
+            protocolType === "LOCATION" ?
+              "flex min-h-0 flex-1 flex-col"
+            : "hidden"
           }
         >
           <FormManager
