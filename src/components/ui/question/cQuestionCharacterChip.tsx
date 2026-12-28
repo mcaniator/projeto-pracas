@@ -53,6 +53,7 @@ const CQuestionCharacterTypeChip = ({
       tooltip = "Resposta em data e hora";
       break;
     case "BOOLEAN":
+    case "ATTACHMENT":
       return null;
   }
 

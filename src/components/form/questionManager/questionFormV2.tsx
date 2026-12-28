@@ -83,7 +83,7 @@ const QuestionFormV2 = ({
 
   const [questionToEdit, setQuestionToEdit] =
     useState<QuestionPickerQuestionToEdit | null>(null);
-    
+
   const questionToEditCategory = categories.find(
     (category) => category.id === questionToEdit?.categoryId,
   );

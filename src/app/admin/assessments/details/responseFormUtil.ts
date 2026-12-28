@@ -10,12 +10,16 @@ import { Capacitor } from "@capacitor/core";
 
 export const saveAssessmentResponsesDraft = async (draft: AssessmentDraft) => {
   if (Capacitor.isNativePlatform()) {
-    await saveAdminSQLiteAssessmentDraft({
+    const result = await saveAdminSQLiteAssessmentDraft({
       data: {
         assessmentId: draft.id,
         draft: draft,
       },
     });
+    if (result.responseInfo.statusCode >= 400)
+      throw new Error(
+        result.responseInfo.message ?? "Erro ao salvar o rascunho.",
+      );
   } else {
     await dexieDb.assessments.put(draft);
   }

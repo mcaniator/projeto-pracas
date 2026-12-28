@@ -2,6 +2,7 @@
 
 import CDialog from "@/components/ui/dialog/cDialog";
 import ResponseFormV2, {
+  type ResponseFormDriveFolder,
   type ResponseFormFormItemGeometriesChange,
   type ResponseFormGeometriesChange,
   type ResponseFormV2Handle,
@@ -19,6 +20,7 @@ const BehavioralMapFormDialog = ({
   open,
   responseFormRef,
   formSubmission,
+  driveFolder,
   locationPolygonGeoJson,
   serializedFormValues,
   geometries,
@@ -29,6 +31,7 @@ const BehavioralMapFormDialog = ({
   open: boolean;
   responseFormRef: Ref<ResponseFormV2Handle>;
   formSubmission: GetFormSubmissionDataResult;
+  driveFolder: ResponseFormDriveFolder;
   locationPolygonGeoJson: string | null;
   serializedFormValues: SerializedFormValues;
   geometries: ResponseFormGeometry[];
@@ -80,7 +83,10 @@ const BehavioralMapFormDialog = ({
     [scheduleFormDraftSave],
   );
   const handleGeometriesChange = useCallback(
-    ({ geometries: updatedGeometries, source }: ResponseFormGeometriesChange) => {
+    ({
+      geometries: updatedGeometries,
+      source,
+    }: ResponseFormGeometriesChange) => {
       geometriesRef.current = updatedGeometries;
       if (source === "user") scheduleFormDraftSave();
     },
@@ -121,6 +127,7 @@ const BehavioralMapFormDialog = ({
       <ResponseFormV2
         ref={responseFormRef}
         formSubmission={formSubmissionData}
+        driveFolder={driveFolder}
         readOnly={false}
         locationPolygonGeoJson={locationPolygonGeoJson}
         onValuesChange={handleValuesChange}

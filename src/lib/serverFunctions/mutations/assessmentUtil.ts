@@ -16,7 +16,6 @@ export const createAssessmentDataSchema = z.object({
   endDate: z.coerce.date().optional().nullable(),
   createdAt: z.coerce.date().optional(),
   updatedAt: z.coerce.date().optional(),
-  driveFolderUrl: z.string().optional().nullable(),
   isFinalized: z.boolean().optional(),
 });
 export type CreateAssessmentData = z.infer<typeof createAssessmentDataSchema>;
@@ -34,7 +33,6 @@ const _createAssessmentV2 = async (
     endDate,
     createdAt,
     updatedAt,
-    driveFolderUrl,
     isFinalized,
   } = request.data!;
   const session = await auth();
@@ -55,7 +53,6 @@ const _createAssessmentV2 = async (
           endDate,
           createdAt,
           updatedAt,
-          driveFolderUrl,
           isFinalized,
           user: { connect: { id: userId } },
           location: { connect: { id: Number(locationId) } },

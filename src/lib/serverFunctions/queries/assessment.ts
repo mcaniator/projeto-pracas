@@ -78,7 +78,6 @@ const fetchAssessmentDetails = async (
         isFinalized: true,
         startDate: true,
         updatedAt: true,
-        driveFolderUrl: true,
         formSubmissionId: true,
         user: {
           select: {
@@ -133,7 +132,6 @@ const fetchAssessmentDetails = async (
           endDate: assessment.endDate,
           isFinalized: assessment.isFinalized,
           updatedAt: assessment.updatedAt,
-          driveFolderUrl: assessment.driveFolderUrl,
           location: {
             id: assessment.location.id,
             name: assessment.location.name,
@@ -320,8 +318,4 @@ export const fetchPublicAssessments = async (
   }
 };
 
-export {
-  fetchAssessmentDetails,
-  fetchAssessments,
-  getPublicAssessmentDetails,
-};
+export { fetchAssessmentDetails, fetchAssessments, getPublicAssessmentDetails };

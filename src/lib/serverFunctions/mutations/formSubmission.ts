@@ -4,6 +4,7 @@ import { BooleanResponseValue } from "@/lib/enums/formSubmissionResponse";
 import { prisma } from "@/lib/prisma";
 import {
   type FormSubmissionOptionValueWithOverride,
+  attachmentResponseValueSchema,
   responseFormGeometrySchema,
   responseGeometrySchema,
   serializedFormValuesSchema,
@@ -17,6 +18,7 @@ import {
 import { z } from "zod";
 
 export const formSubmissionDataSchema = z.object({
+  driveFolderUrl: z.string().max(2083).nullable().optional(),
   responses: serializedFormValuesSchema,
   geometries: z.array(responseFormGeometrySchema),
   formItemGeometries: z
@@ -96,7 +98,12 @@ export type getFormSubmissionUpdateTransactionsParams = {
  */
 export const getFormSubmissionUpdateTransactions = async ({
   formSubmissionId,
-  formSubmission: { responses, geometries, formItemGeometries = [] },
+  formSubmission: {
+    driveFolderUrl,
+    responses,
+    geometries,
+    formItemGeometries: submittedFormItemGeometries,
+  },
   prismaClient = prisma,
   responseGeometryIdsByLocalId,
 }: getFormSubmissionUpdateTransactionsParams): Promise<
@@ -145,6 +152,7 @@ export const getFormSubmissionUpdateTransactions = async ({
     throw new Error("Uma ou mais questões não pertencem ao formulário!");
   }
 
+  const formItemGeometries = submittedFormItemGeometries ?? [];
   const formItemIds = [
     ...new Set(formItemGeometries.map((item) => item.formItemId)),
   ];
@@ -218,6 +226,8 @@ export const getFormSubmissionUpdateTransactions = async ({
     value: FormSubmissionOptionValueWithOverride[];
   }[] = [];
   const booleanResponses: { questionId: number; value: boolean }[] = [];
+  const attachmentQuestionIds: number[] = [];
+  const attachmentRows: Prisma.AttachmentResponseCreateManyInput[] = [];
 
   questions
     .filter((question) => Object.hasOwn(responses, question.id))
@@ -226,6 +236,20 @@ export const getFormSubmissionUpdateTransactions = async ({
         throw new Error("Resposta não enviada para uma ou mais questões!");
       }
       const response = responses[question.id];
+      if (question.questionType === QuestionTypes.ATTACHMENT) {
+        attachmentQuestionIds.push(question.id);
+        if (response === null) return;
+
+        const attachment = attachmentResponseValueSchema.parse(response);
+        attachmentRows.push({
+          ...attachment,
+          storageLink: attachment.storageLink?.trim() || null,
+          questionId: question.id,
+          formSubmissionId,
+          userId,
+        });
+        return;
+      }
       if (
         question.questionType === QuestionTypes.WRITTEN ||
         question.questionType === QuestionTypes.COUNTER
@@ -332,9 +356,6 @@ export const getFormSubmissionUpdateTransactions = async ({
     prismaClient.$executeRaw`
       DELETE FROM response_geometry WHERE form_submission_id = ${formSubmissionId}
     `,
-    prismaClient.formItemGeometry.deleteMany({
-      where: { formSubmissionId },
-    }),
   ];
 
   const responseRows = [
@@ -366,6 +387,19 @@ export const getFormSubmissionUpdateTransactions = async ({
     );
   }
 
+  if (attachmentQuestionIds.length > 0) {
+    transactions.push(
+      prismaClient.attachmentResponse.deleteMany({
+        where: { formSubmissionId, questionId: { in: attachmentQuestionIds } },
+      }),
+    );
+  }
+  if (attachmentRows.length > 0) {
+    transactions.push(
+      prismaClient.attachmentResponse.createMany({ data: attachmentRows }),
+    );
+  }
+
   const geometryRows = geometries.flatMap(
     ({ questionId, geometries: questionGeometries }) =>
       questionGeometries.map((geometry) => {
@@ -385,6 +419,21 @@ export const getFormSubmissionUpdateTransactions = async ({
           (id, form_submission_id, question_id, geometry, description, updated_at)
         VALUES ${Prisma.join(geometryRows)}
       `,
+    );
+  }
+
+  if (driveFolderUrl !== undefined) {
+    transactions.push(
+      prismaClient.formSubmission.updateMany({
+        where: { id: formSubmissionId },
+        data: { driveFolderUrl },
+      }),
+    );
+  }
+
+  if (submittedFormItemGeometries !== undefined) {
+    transactions.push(
+      prismaClient.formItemGeometry.deleteMany({ where: { formSubmissionId } }),
     );
   }
 

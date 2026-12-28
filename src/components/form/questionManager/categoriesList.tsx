@@ -286,7 +286,6 @@ const QuestionListV2 = ({
           options={question.options}
           minValue={question.minValue}
           maxValue={question.maxValue}
-          allowResponseImages={question.allowResponseImages}
           geometryTypes={question.geometryTypes}
           addQuestion={addQuestion}
           categoryId={categoryId}
@@ -313,7 +312,6 @@ const QuestionComponentV2 = ({
   questionType,
   optionType,
   options,
-  allowResponseImages,
   geometryTypes,
   minValue,
   maxValue,
@@ -334,7 +332,6 @@ const QuestionComponentV2 = ({
   notes: string | null;
   questionType: QuestionTypes;
   optionType: OptionTypes | null;
-  allowResponseImages: boolean;
   geometryTypes: QuestionGeometryTypes[];
   options: OptionForQuestionPicker[];
   minValue: number | null;
@@ -362,7 +359,6 @@ const QuestionComponentV2 = ({
             characterType,
             geometryTypes,
             isPublic,
-            allowResponseImages,
             notes,
           }}
         />
@@ -392,7 +388,6 @@ const QuestionComponentV2 = ({
               options,
               minValue,
               maxValue,
-              allowResponseImages,
               geometryTypes,
               categoryId,
               subcategoryId: subcategoryId ?? null,
@@ -421,7 +416,6 @@ const QuestionComponentV2 = ({
               options,
               minValue,
               maxValue,
-              allowResponseImages,
               geometryTypes,
               categoryId,
               subcategoryId: subcategoryId ?? null,

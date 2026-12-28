@@ -50,7 +50,6 @@ const buildPreviewQuestion = ({
     categoryName: categoryName ?? "",
     subcategoryName: subcategoryName ?? null,
     options,
-    allowResponseImages: draft.allowResponseImages,
     geometryTypes: draft.hasAssociatedGeometry ? draft.geometryTypes : [],
   };
 };

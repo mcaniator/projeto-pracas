@@ -20,6 +20,5 @@ export type QuestionCreationDraft = {
   optionType: OptionTypes | null;
   options: Omit<OptionForQuestionPicker, "id">[];
   hasAssociatedGeometry: boolean;
-  allowResponseImages: boolean;
   geometryTypes: QuestionGeometryTypes[];
 };

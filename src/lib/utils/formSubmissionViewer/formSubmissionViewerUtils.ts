@@ -8,6 +8,7 @@ import {
   type FormValues,
   type ResponseGeometry,
   type ResponseQuestionValue,
+  isAttachmentResponseValue,
   isFormSubmissionOptionValueWithOverride,
   isFormSubmissionOptionValueWithOverrideArray,
 } from "@/lib/types/formSubmission/responseFormTypes";
@@ -66,6 +67,12 @@ export const resolveQuestionValue = (
     (dayjs.isDayjs(rawValue) && !rawValue.isValid())
   ) {
     return { kind: "none" };
+  }
+
+  if (question.questionType === "ATTACHMENT") {
+    return isAttachmentResponseValue(rawValue) ?
+        { kind: "attachment", value: rawValue }
+      : { kind: "none" };
   }
 
   if (question.questionType === "BOOLEAN") {

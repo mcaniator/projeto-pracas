@@ -1,13 +1,17 @@
 "use client";
 
 import type { FormSubmissionQuestionItem } from "@/lib/serverFunctions/queries/formSubmission";
-import type { ResponseGeometry } from "@/lib/types/formSubmission/responseFormTypes";
+import type {
+  AttachmentResponseValue,
+  ResponseGeometry,
+} from "@/lib/types/formSubmission/responseFormTypes";
 import { type ReactNode, useState } from "react";
 
 import { BooleanValueRenderer } from "./booleanValueRenderer";
 import FormSubmissionGeometryDialog from "./geometryDialog";
 import { NumericValueRenderer } from "./numericValueRenderer";
 import { PercentageValueRenderer } from "./percentageValueRenderer";
+import QuestionIcon from "./questionIcon";
 import { ScaleValueRenderer } from "./scaleValueRenderer";
 import { TextValueRenderer } from "./textValueRenderer";
 import { UnfilledValueRenderer } from "./unfilledValueRenderer";
@@ -15,8 +19,21 @@ import { UnfilledValueRenderer } from "./unfilledValueRenderer";
 export type ResolvedQuestionValue =
   | { kind: "none" }
   | { kind: "boolean"; value: boolean }
+  | { kind: "attachment"; value: AttachmentResponseValue }
   | { kind: "text"; values: string[] }
   | { kind: "number"; values: number[] };
+
+const getAttachmentUrl = (storageLink: string | null | undefined) => {
+  if (!storageLink) return undefined;
+  try {
+    const url = new URL(storageLink);
+    return url.protocol === "http:" || url.protocol === "https:" ?
+        url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const QuestionResponseRenderer = ({
   question,
@@ -52,6 +69,19 @@ const QuestionResponseRenderer = ({
       )}
     </>
   );
+  if (question.questionType === "ATTACHMENT") {
+    const attachment =
+      resolvedValue.kind === "attachment" ? resolvedValue.value : null;
+    return renderWithGeometryDialog(
+      <QuestionIcon
+        question={question}
+        hasValue={attachment?.uploaded === true}
+        attachmentUrl={getAttachmentUrl(attachment?.storageLink)}
+        {...geometryRendererProps}
+      />,
+    );
+  }
+
   if (resolvedValue.kind === "none") {
     return renderWithGeometryDialog(
       <UnfilledValueRenderer question={question} {...geometryRendererProps} />,

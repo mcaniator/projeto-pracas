@@ -11,7 +11,7 @@ const dexieDb = new Dexie("PracasLocal") as Dexie & {
 
 dexieDb.version(1).stores({
   assessments:
-    "id, userId, username, savedUpdatedAt, draftUpdatedAt, isFinalized, startDate, endDate, driveFolderUrl, responseFormValues, geometries",
+    "id, userId, username, savedUpdatedAt, draftUpdatedAt, isFinalized, startDate, endDate, formSubmission.driveFolderUrl, responseFormValues, geometries",
   tallyDrafts:
     "id, userId, username, savedUpdatedAt, draftUpdatedAt, isFinalized, startDate, endDate, responseFormValues, geometries, personObservations",
   behavioralMapDrafts:
