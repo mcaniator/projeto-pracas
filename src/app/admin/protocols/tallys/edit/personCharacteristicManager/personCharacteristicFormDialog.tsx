@@ -3,8 +3,8 @@
 import CTextField from "@/components/ui/cTextField";
 import CDialog from "@/components/ui/dialog/cDialog";
 import DynamicIconPicker from "@/components/ui/dynamicIcon/dynamicIconPicker";
+import PersonCharacteristicColorPicker from "@/components/ui/personCharacteristic/personCharacteristicColorPicker";
 import { useSavePersonCharacteristic } from "@/lib/serverFunctions/apiCalls/personCharacteristic";
-import { MuiColorInput } from "mui-color-input";
 import { useEffect, useState } from "react";
 
 import type { PersonCharacteristic, PersonCharacteristicGroup } from "./types";
@@ -91,11 +91,10 @@ const PersonCharacteristicFormDialog = ({
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <MuiColorInput
-          label="Cor"
-          value={color}
-          format="hex"
-          onChange={setColor}
+        <PersonCharacteristicColorPicker
+          color={color}
+          dialogOpen={open}
+          onColorChange={setColor}
         />
         <DynamicIconPicker selectedIconKey={iconKey} onChange={setIconKey} />
       </div>
