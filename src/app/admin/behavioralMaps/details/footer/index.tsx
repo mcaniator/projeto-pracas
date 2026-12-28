@@ -94,7 +94,13 @@ const BehavioralMapFooter = ({
   onOpenStatistics: () => void;
   onOpenSave?: () => void;
 }) => (
-  <footer className="flex h-1/3 min-h-0 flex-col border-t border-gray-300">
+  <footer
+    className={`flex min-h-0 flex-col border-t border-gray-300 transition-[height] duration-300 ${
+      state === BehavioralMapFooterState.ADDING_OBSERVATION ?
+        "h-1/2 lg:h-[48%]"
+      : "h-[40%]"
+    }`}
+  >
     {state === BehavioralMapFooterState.IDLE ?
       <IdleState
         onOpenForm={onOpenForm}

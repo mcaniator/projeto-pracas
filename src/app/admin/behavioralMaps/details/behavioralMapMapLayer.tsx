@@ -17,7 +17,7 @@ import Icon from "ol/style/Icon";
 import Stroke from "ol/style/Stroke";
 import Style from "ol/style/Style";
 import Text from "ol/style/Text";
-import { useContext, useEffect, useMemo } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 
 import type {
   BehavioralMapGroup,
@@ -153,6 +153,7 @@ const BehavioralMapMapLayer = ({
   selectedObservationLocalId: string | null;
 }) => {
   const map = useContext(MapContext);
+  const hasAutoZoomedForObservation = useRef(false);
   const groupSource = useMemo(() => new VectorSource<Feature<Geometry>>(), []);
   const groupLayer = useMemo(
     () => new VectorLayer({ source: groupSource, zIndex: 8 }),
@@ -524,6 +525,29 @@ const BehavioralMapMapLayer = ({
       map.updateSize();
     }
   }, [details.location.st_asgeojson, map]);
+
+  useEffect(() => {
+    if (
+      !map ||
+      !pendingPosition ||
+      !window.matchMedia("(max-width: 767px)").matches
+    ) {
+      return;
+    }
+
+    const view = map.getView();
+    const currentZoom = view.getZoom();
+    const targetZoom =
+      currentZoom === undefined || hasAutoZoomedForObservation.current ?
+        undefined
+      : Math.max(currentZoom, Math.min(currentZoom + 0.75, 19));
+    view.animate({
+      center: pendingPosition.position,
+      ...(targetZoom === undefined ? {} : { zoom: targetZoom }),
+      duration: 350,
+    });
+    hasAutoZoomedForObservation.current = true;
+  }, [map, pendingPosition]);
 
   useEffect(() => {
     if (!map) return;
