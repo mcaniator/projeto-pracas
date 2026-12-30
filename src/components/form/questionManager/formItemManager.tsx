@@ -430,7 +430,9 @@ const FormItemManager = ({
                 selectedCategoryAndSubcategoryId.subcategoryId ?? undefined
               }
               categoryName={selectedCategory?.name}
+              categoryNotes={selectedCategory?.notes}
               subcategoryName={selectedSubcategory?.name}
+              subcategoryNotes={selectedSubcategory?.notes}
               categoryAllowsGeometryAssociation={
                 selectedCategory?.allowGeometryAssociation
               }

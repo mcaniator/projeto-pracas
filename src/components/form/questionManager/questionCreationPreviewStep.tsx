@@ -58,12 +58,16 @@ const QuestionCreationPreviewStep = ({
   draft,
   categoryName,
   subcategoryName,
+  categoryNotes,
+  subcategoryNotes,
   categoryAllowsGeometryAssociation,
   subcategoryAllowsGeometryAssociation,
 }: {
   draft: QuestionCreationDraft;
   categoryName: string | undefined;
   subcategoryName: string | undefined;
+  categoryNotes?: string | null;
+  subcategoryNotes?: string | null;
   categoryAllowsGeometryAssociation?: boolean;
   subcategoryAllowsGeometryAssociation?: boolean;
 }) => {
@@ -132,7 +136,7 @@ const QuestionCreationPreviewStep = ({
         <ResponseFormCategory
           category={{
             name: categoryName ?? "Categoria",
-            notes: null,
+            notes: categoryNotes ?? null,
             allowGeometryAssociation: categoryAllowsGeometryAssociation,
           }}
           expanded={categoryExpanded}
@@ -142,7 +146,7 @@ const QuestionCreationPreviewStep = ({
             <ResponseFormSubcategory
               subcategory={{
                 name: subcategoryName,
-                notes: null,
+                notes: subcategoryNotes ?? null,
                 allowGeometryAssociation: subcategoryAllowsGeometryAssociation,
               }}
               expanded={subcategoryExpanded}

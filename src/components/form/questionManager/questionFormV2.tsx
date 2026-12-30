@@ -295,6 +295,8 @@ const QuestionFormV2 = ({
         subcategoryId={questionToEdit?.subcategoryId ?? undefined}
         categoryName={questionToEdit?.categoryName}
         subcategoryName={questionToEdit?.subcategoryName ?? undefined}
+        categoryNotes={questionToEditCategory?.notes}
+        subcategoryNotes={questionToEditSubcategory?.notes}
         categoryAllowsGeometryAssociation={
           questionToEditCategory?.allowGeometryAssociation
         }

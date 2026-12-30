@@ -50,8 +50,10 @@ const QuestionCreation = ({
   formUse,
   categoryId,
   categoryName,
+  categoryNotes,
   subcategoryId,
   subcategoryName,
+  subcategoryNotes,
   categoryAllowsGeometryAssociation,
   subcategoryAllowsGeometryAssociation,
   open,
@@ -62,8 +64,10 @@ const QuestionCreation = ({
   formUse: FormUse;
   categoryId: number | undefined;
   categoryName: string | undefined;
+  categoryNotes?: string | null;
   subcategoryId: number | undefined;
   subcategoryName: string | undefined;
+  subcategoryNotes?: string | null;
   categoryAllowsGeometryAssociation?: boolean;
   subcategoryAllowsGeometryAssociation?: boolean;
   open: boolean;
@@ -537,6 +541,8 @@ const QuestionCreation = ({
               draft={previewDraft}
               categoryName={activeCategoryName}
               subcategoryName={activeSubcategoryName ?? undefined}
+              categoryNotes={categoryNotes}
+              subcategoryNotes={subcategoryNotes}
               categoryAllowsGeometryAssociation={
                 categoryAllowsGeometryAssociation
               }
